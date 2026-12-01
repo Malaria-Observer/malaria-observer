@@ -4,6 +4,9 @@ from .sentry import init_sentry
 
 DEBUG = False
 
+# Only accept requests forwarded by the Cloudflare Worker (see base.py).
+REQUIRE_ORIGIN_SECRET = True
+
 # ManifestStaticFilesStorage is recommended in production, to prevent
 # outdated JavaScript / CSS assets being served from cache
 # (e.g. after a Wagtail upgrade).

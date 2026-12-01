@@ -63,6 +63,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "malaria_observer.middleware.OriginSecretMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -111,6 +112,13 @@ GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", default="")
 SECRET_KEY = env("SECRET_KEY")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Shared secret that the Cloudflare Worker sends in the X-Origin-Secret header.
+# Staging and production turn REQUIRE_ORIGIN_SECRET on, so requests sent
+# straight to the run.app addresses (which skip Cloudflare Access) are refused.
+# See malaria_observer/middleware.py and infra/cloudflare/.
+ORIGIN_SECRET = env("ORIGIN_SECRET", default="")
+REQUIRE_ORIGIN_SECRET = False
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
