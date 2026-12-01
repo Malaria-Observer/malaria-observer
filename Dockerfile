@@ -15,10 +15,7 @@ RUN apt-get update --yes --quiet && apt-get install --yes --quiet --no-install-r
 
 # Copy dependency files first so Docker can cache this layer
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
-
-# Add gunicorn into the same venv uv created
-RUN uv pip install "gunicorn==25.1.0"
+RUN uv sync --locked --no-dev
 
 # Copy all the files except the ones in .dockerignore
 COPY . .

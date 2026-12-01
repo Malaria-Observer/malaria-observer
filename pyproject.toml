@@ -1,7 +1,8 @@
 [project]
 name = "malaria-observer"
-version = "0.1.0"
-requires-python = ">=3.11"
+# Required by uv, but not used: releases are versioned by Git tags (v0.1.3 onwards).
+version = "0.0.0"
+requires-python = ">=3.13"
 dependencies = [
     "django>=5.2.16",
     "django-environ>=0.14.0",
