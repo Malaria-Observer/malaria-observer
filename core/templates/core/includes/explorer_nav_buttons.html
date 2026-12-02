@@ -9,14 +9,14 @@
         {% endif %}
         {% if current_view == "table" %}
             {% if dataset.has_geographic_data %}
-                <a href="{% url 'explorer_geo' %}?{{ carried_query }}"
+                <a href="{% url 'explorer_geo' %}?{{ carried_query }}" rel="nofollow"
                    class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">
                     {% include "core/includes/icons/globe.html" %}
                     Geographic Explorer
                 </a>
             {% endif %}
         {% else %}
-            <a href="{% url 'explorer_table' %}?{{ carried_query }}"
+            <a href="{% url 'explorer_table' %}?{{ carried_query }}" rel="nofollow"
                class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">
                 {% include "core/includes/icons/table.html" %}
                 Datatable Explorer

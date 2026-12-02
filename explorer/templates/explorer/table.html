@@ -3,6 +3,9 @@
 
 {% block title %}Malaria Observer - Datatable Explorer: {{ dataset.name }}{% endblock %}
 
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+
 {% block body %}
 <div class="max-w-7xl mx-auto pt-2 pb-8 px-4">
 
@@ -36,12 +39,12 @@
             <select id="page-size-select" onchange="window.location.href=this.value" class="border border-border dark:border-border-dark rounded px-2 py-1 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
                 {% for size in page_size_choices %}
                     <option value="?{{ page_size_query|get_item:size }}"
-                            {% if samples|length == size or not current_page_size and size == 50 %}selected{% endif %}>
+                            {% if size|stringformat:"s" == selected_page_size %}selected{% endif %}>
                         {{ size }}
                     </option>
                 {% endfor %}
                 {% if show_all_available %}
-                    <option value="?{{ page_size_query|get_item:'all' }}" {% if current_page_size == 'all' %}selected{% endif %}>
+                    <option value="?{{ page_size_query|get_item:'all' }}" {% if selected_page_size == 'all' %}selected{% endif %}>
                         All
                     </option>
                 {% endif %}
@@ -55,7 +58,7 @@
                 <tr>
                     {% for col in sort_columns %}
                         <th class="px-4 py-2 text-left font-medium text-gray-500 dark:text-gray-400">
-                            <a href="?{{ col.query }}" class="hover:underline decoration-1">{{ col.label }}</a>{% if col.arrow %} <span>{{ col.arrow }}</span>{% endif %}
+                            <a href="?{{ col.query }}" rel="nofollow" class="hover:underline decoration-1">{{ col.label }}</a>{% if col.arrow %} <span>{{ col.arrow }}</span>{% endif %}
                         </th>
                     {% endfor %}
                 </tr>
@@ -95,10 +98,10 @@
     {% if paginator.num_pages > 1 %}
         <div class="mt-6 flex items-center justify-center gap-1.5">
             {% if page_obj.has_previous %}
-                <a href="?{{ page_query_first }}" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="First page">
+                <a href="?{{ page_query_first }}" rel="nofollow" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="First page">
                     {% include "core/includes/icons/skip-back.html" %}
                 </a>
-                <a href="?{{ page_query_prev }}" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Previous page">
+                <a href="?{{ page_query_prev }}" rel="nofollow" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Previous page">
                     {% include "core/includes/icons/chevron-left.html" %}
                 </a>
             {% else %}
@@ -109,10 +112,10 @@
                 Page {{ page_obj.number }} of {{ paginator.num_pages }}
             </span>
             {% if page_obj.has_next %}
-                <a href="?{{ page_query_next }}" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Next page">
+                <a href="?{{ page_query_next }}" rel="nofollow" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Next page">
                     {% include "core/includes/icons/chevron-right.html" %}
                 </a>
-                <a href="?{{ page_query_last }}" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Last page">
+                <a href="?{{ page_query_last }}" rel="nofollow" class="p-1.5 rounded bg-surface-alt dark:bg-surface-dark-alt hover:bg-gray-300 dark:hover:bg-border-dark text-gray-700 dark:text-gray-300" title="Last page">
                     {% include "core/includes/icons/skip-forward.html" %}
                 </a>
             {% else %}

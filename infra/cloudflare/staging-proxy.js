@@ -11,6 +11,13 @@
 
 export default {
   async fetch(request, env) {
+    // Redirect www. to the apex domain, keeping the path and query.
+    const requestUrl = new URL(request.url);
+    if (requestUrl.hostname.startsWith("www.")) {
+      requestUrl.hostname = requestUrl.hostname.slice(4);
+      return Response.redirect(requestUrl.toString(), 308);
+    }
+
     if (!env.ORIGIN_SECRET) {
       return new Response("Service misconfigured", { status: 500 });
     }

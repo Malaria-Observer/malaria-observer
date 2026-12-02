@@ -3,6 +3,7 @@ from django.http import HttpRequest, QueryDict
 from django.shortcuts import get_object_or_404
 from django.views.generic import ListView
 
+from core.constants import NOINDEX_NOFOLLOW
 from datasets.models import Dataset
 
 from .filters import (
@@ -16,6 +17,17 @@ from .models import SampleRecord
 
 PAGE_SIZE_CHOICES = [25, 50, 100, 200]
 SHOW_ALL_THRESHOLD = 1000
+
+
+class NoIndexMixin:
+    """Tell crawlers not to index or follow explorer pages. Every
+    query-string variation is a database query, so they must not be
+    crawled."""
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)  # type: ignore[misc]
+        response["X-Robots-Tag"] = NOINDEX_NOFOLLOW
+        return response
 
 
 class DatasetFilteredMixin:
@@ -64,7 +76,7 @@ class DatasetFilteredMixin:
         return query.urlencode()
 
 
-class ExplorerTableView(DatasetFilteredMixin, ListView):
+class ExplorerTableView(NoIndexMixin, DatasetFilteredMixin, ListView):
     template_name = "explorer/table.html"
     context_object_name = "samples"
     paginate_by = 50
@@ -121,9 +133,14 @@ class ExplorerTableView(DatasetFilteredMixin, ListView):
             if context.get("paginator") is not None
             else len(context["samples"])
         )
-        current_page_size = self.request.GET.get("page_size", "")
+        # The page size actually in effect, after the fallbacks in
+        # get_paginate_by (not the raw query parameter, and not the
+        # number of rows on this page, which is short on the last page).
+        paginator = context.get("paginator")
+        context["selected_page_size"] = (
+            "all" if paginator is None else str(paginator.per_page)
+        )
         context["page_size_choices"] = PAGE_SIZE_CHOICES
-        context["current_page_size"] = current_page_size
         context["show_all_available"] = total_count <= SHOW_ALL_THRESHOLD
         context["page_size_query"] = {
             str(size): self._query({"page_size": size}, remove=["page"])
@@ -154,7 +171,7 @@ class ExplorerTableView(DatasetFilteredMixin, ListView):
         return context
 
 
-class ExplorerGeoView(DatasetFilteredMixin, ListView):
+class ExplorerGeoView(NoIndexMixin, DatasetFilteredMixin, ListView):
     """Aggregates filtered samples into one point per unique location
     (at the chosen coordinate level), with a sample count per point --
     plotting one marker per sample would be impractical at dataset

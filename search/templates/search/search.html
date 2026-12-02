@@ -3,6 +3,9 @@
 
 {% block title %}Malaria Observer - Search{% endblock %}
 
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+
 {% block body %}
 <div class="max-w-3xl mx-auto py-10 px-4">
     <h1 class="text-3xl font-bold mb-6 text-ink dark:text-inkdark">Search</h1>
@@ -36,10 +39,10 @@
 
         <div class="mt-6 flex gap-3">
             {% if search_results.has_previous %}
-                <a href="{% url 'search' %}?query={{ search_query|urlencode }}{% if content_type %}&type={{ content_type }}{% endif %}&page={{ search_results.previous_page_number }}" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Previous</a>
+                <a href="{% url 'search' %}?query={{ search_query|urlencode }}{% if content_type %}&type={{ content_type }}{% endif %}&page={{ search_results.previous_page_number }}" rel="nofollow" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Previous</a>
             {% endif %}
             {% if search_results.has_next %}
-                <a href="{% url 'search' %}?query={{ search_query|urlencode }}{% if content_type %}&type={{ content_type }}{% endif %}&page={{ search_results.next_page_number }}" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Next</a>
+                <a href="{% url 'search' %}?query={{ search_query|urlencode }}{% if content_type %}&type={{ content_type }}{% endif %}&page={{ search_results.next_page_number }}" rel="nofollow" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Next</a>
             {% endif %}
         </div>
     {% elif search_query %}

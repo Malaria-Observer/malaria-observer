@@ -1,12 +1,12 @@
 {% if dataset %}
     <div class="flex flex-wrap gap-3 mt-4">
-        <a href="{% url 'explorer_table' %}?set={{ dataset.dataset_id }}"
+        <a href="{% url 'explorer_table' %}?set={{ dataset.dataset_id }}" rel="nofollow"
            class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">
             {% include "core/includes/icons/table.html" %}
             Datatable Explorer
         </a>
         {% if dataset.has_geographic_data %}
-            <a href="{% url 'explorer_geo' %}?set={{ dataset.dataset_id }}"
+            <a href="{% url 'explorer_geo' %}?set={{ dataset.dataset_id }}" rel="nofollow"
                class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">
                 {% include "core/includes/icons/globe.html" %}
                 Geographic Explorer

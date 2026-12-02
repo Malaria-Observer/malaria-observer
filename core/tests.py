@@ -1,11 +1,12 @@
 from typing import cast
 
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from wagtail.models import Site
 from wagtail.rich_text import RichText
 from wagtail.test.utils import WagtailPageTestCase
 
 from core.models import ContactPage
+from core.templatetags.core_extras import canonical_url
 from datasets.factories import DatasetIndexPageFactory
 from datasets.models import DatasetIndexPage
 from home.models import HomePage
@@ -83,3 +84,84 @@ class NavigationTests(TestCase):
     def test_footer_shows_copyright(self):
         response = self.client.get(self.home.url)
         self.assertContains(response, "Malaria Observer")
+
+
+class RobotsTxtTests(TestCase):
+    def test_serves_plain_text(self):
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/plain; charset=utf-8")
+
+    def test_allows_site_and_disallows_explorer_and_search(self):
+        lines = self.client.get("/robots.txt").content.decode().splitlines()
+        self.assertIn("User-agent: *", lines)
+        self.assertIn("Allow: /", lines)
+        self.assertIn("Disallow: /explorer/", lines)
+        self.assertIn("Disallow: /search/", lines)
+
+    def test_points_to_the_sitemap(self):
+        lines = self.client.get("/robots.txt").content.decode().splitlines()
+        self.assertIn("Sitemap: https://malaria.observer/sitemap.xml", lines)
+
+    def test_does_not_list_admin_paths(self):
+        body = self.client.get("/robots.txt").content.decode()
+        self.assertNotIn("admin", body)
+        self.assertNotIn("wagtail-07S", body)
+        self.assertNotIn("django-07S", body)
+
+
+class SitemapTests(TestCase):
+    def setUp(self):
+        self.root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome", slug="welcome")
+        self.root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+
+    def test_lists_live_pages(self):
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/welcome/</loc>")
+
+    def test_leaves_out_draft_pages(self):
+        draft = ContactPage(title="Contact", slug="contact-draft", live=False)
+        self.home.add_child(instance=draft)
+
+        response = self.client.get("/sitemap.xml")
+        self.assertNotContains(response, "contact-draft")
+
+    def test_has_no_explorer_or_search_addresses(self):
+        content = self.client.get("/sitemap.xml").content.decode()
+        self.assertNotIn("/explorer/", content)
+        self.assertNotIn("/search/", content)
+
+
+class CanonicalLinkTests(TestCase):
+    def setUp(self):
+        self.root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome", slug="welcome")
+        self.root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+
+    def set_site_hostname(self, hostname, port=443):
+        site = Site.objects.get(is_default_site=True)
+        site.hostname = hostname
+        site.port = port
+        site.save()
+
+    def test_page_canonical_comes_from_the_site_hostname_not_the_request(self):
+        self.set_site_hostname("malaria.observer")
+        # The test client's request host is "testserver".
+        response = self.client.get("/welcome/?utm_source=x")
+        self.assertContains(
+            response,
+            '<link rel="canonical" href="https://malaria.observer/welcome/">',
+            html=True,
+        )
+
+    def test_canonical_tag_for_a_non_page_uses_site_and_path_without_query(self):
+        self.set_site_hostname("malaria.observer")
+        request = RequestFactory().get("/some/path/?a=1")
+        self.assertEqual(
+            canonical_url({"request": request}),
+            "https://malaria.observer/some/path/",
+        )

@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.html import escape
 
 from datasets.factories import DatasetFactory
 from datasets.models import Dataset
@@ -340,6 +341,106 @@ class ExplorerTablePageSizeTests(TestCase):
             response = self.client.get(self.url, {"set": "pf7", "page_size": "all"})
         self.assertEqual(len(response.context["samples"]), 50)
         self.assertTrue(response.context["is_paginated"])
+
+    def test_page_size_selector_matches_rows_on_a_full_page(self):
+        response = self.client.get(self.url, {"set": "pf7"})
+        self.assertEqual(response.context["selected_page_size"], "50")
+        self.assertSelectedPageSize(response, "50")
+
+    def test_page_size_selector_is_not_confused_by_a_short_last_page(self):
+        # Page 2 at 50 per page holds 25 rows, but the page size is 50.
+        response = self.client.get(self.url, {"set": "pf7", "page": "2"})
+        self.assertEqual(len(response.context["samples"]), 25)
+        self.assertSelectedPageSize(response, "50")
+
+    def test_page_size_selector_follows_an_explicit_size(self):
+        response = self.client.get(self.url, {"set": "pf7", "page_size": "25"})
+        self.assertSelectedPageSize(response, "25")
+
+    def test_page_size_selector_selects_all(self):
+        response = self.client.get(self.url, {"set": "pf7", "page_size": "all"})
+        self.assertSelectedPageSize(response, "All")
+
+    def test_page_size_selector_falls_back_for_an_invalid_size(self):
+        response = self.client.get(self.url, {"set": "pf7", "page_size": "999"})
+        self.assertSelectedPageSize(response, "50")
+
+    def assertSelectedPageSize(self, response, label):
+        html = response.content.decode()
+        select = html.split('id="page-size-select"')[1].split("</select>")[0]
+        selected = [
+            option.split(">")[1].split("<")[0].strip()
+            for option in select.split("<option")[1:]
+            if " selected" in option.split(">")[0]
+        ]
+        self.assertEqual(selected, [label])
+
+
+class ExplorerCrawlControlTests(TestCase):
+    def setUp(self):
+        self.dataset = cast(Dataset, DatasetFactory(dataset_id="pf7", name="Pf7"))
+        for i in range(75):
+            cast(
+                SampleRecord,
+                SampleRecordFactory(dataset=self.dataset, sample=f"QN{i:04d}"),
+            )
+        self.table_url = reverse("explorer_table")
+        self.geo_url = reverse("explorer_geo")
+
+    def test_table_and_geo_send_robots_header_and_meta_tag(self):
+        for url in (self.table_url, self.geo_url):
+            with self.subTest(url=url):
+                response = self.client.get(url, {"set": "pf7"})
+                self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
+                self.assertContains(
+                    response,
+                    '<meta name="robots" content="noindex, nofollow">',
+                    html=True,
+                )
+
+    def test_table_and_geo_have_no_canonical_link(self):
+        for url in (self.table_url, self.geo_url):
+            with self.subTest(url=url):
+                response = self.client.get(url, {"set": "pf7"})
+                self.assertNotContains(response, 'rel="canonical"')
+
+    def test_sort_links_are_nofollow(self):
+        response = self.client.get(self.table_url, {"set": "pf7"})
+        for column in response.context["sort_columns"]:
+            self.assertContains(
+                response, f'<a href="?{escape(column["query"])}" rel="nofollow"'
+            )
+
+    def test_page_links_are_nofollow(self):
+        response = self.client.get(self.table_url, {"set": "pf7", "page": "2"})
+        for key in ("page_query_first", "page_query_prev"):
+            self.assertContains(
+                response, f'<a href="?{escape(response.context[key])}" rel="nofollow"'
+            )
+        response = self.client.get(self.table_url, {"set": "pf7"})
+        for key in ("page_query_next", "page_query_last"):
+            self.assertContains(
+                response, f'<a href="?{escape(response.context[key])}" rel="nofollow"'
+            )
+
+    def test_reset_and_view_switch_links_are_nofollow(self):
+        SampleRecordFactory(
+            dataset=self.dataset,
+            sample="GEO0001",
+            country="Ghana",
+            country_latitude=6.0,
+            country_longitude=-1.0,
+        )
+        response = self.client.get(self.table_url, {"set": "pf7"})
+        self.assertContains(response, '<a href="?set=pf7" rel="nofollow"')
+        self.assertContains(
+            response, f'<a href="{self.geo_url}?set=pf7" rel="nofollow"'
+        )
+
+        response = self.client.get(self.geo_url, {"set": "pf7"})
+        self.assertContains(
+            response, f'<a href="{self.table_url}?set=pf7" rel="nofollow"'
+        )
 
 
 class ImportDatasetCommandTests(TestCase):
