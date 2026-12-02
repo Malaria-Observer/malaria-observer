@@ -1,6 +1,6 @@
 from typing import cast
 
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from wagtail.models import Site
 from wagtail.rich_text import RichText
 from wagtail.test.utils import WagtailPageTestCase
@@ -84,6 +84,27 @@ class NavigationTests(TestCase):
     def test_footer_shows_copyright(self):
         response = self.client.get(self.home.url)
         self.assertContains(response, "Malaria Observer")
+
+
+class FooterVersionTests(TestCase):
+    def setUp(self):
+        root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome", slug="welcome")
+        root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+
+    @override_settings(APP_VERSION="v1.4.0+2/31fc1c7")
+    def test_footer_shows_the_app_version_as_plain_text(self):
+        response = self.client.get(self.home.url)
+        self.assertContains(response, ">v1.4.0+2/31fc1c7</p>")
+        self.assertNotContains(response, 'href="v1.4.0+2/31fc1c7"')
+
+    @override_settings(APP_VERSION="")
+    def test_footer_shows_no_version_when_unset(self):
+        response = self.client.get(self.home.url)
+        self.assertNotContains(response, "font-mono text-xs")
+        # The copyright is still there, with nothing added after it.
+        self.assertContains(response, "Malaria Observer</p>")
 
 
 class RobotsTxtTests(TestCase):

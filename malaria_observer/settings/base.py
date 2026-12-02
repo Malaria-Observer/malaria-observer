@@ -93,6 +93,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.google_analytics",
+                "core.context_processors.app_version",
             ],
         },
     },
@@ -110,6 +111,10 @@ USE_X_FORWARDED_HOST = True
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 DEBUG = env.bool("DEBUG", default=False)
 ENVIRONMENT = env("ENVIRONMENT", default="dev")
+# Deployed version shown in the footer, e.g. "v1.4.0+2/31fc1c7". Set by the
+# deploy workflows (scripts/app-version.sh) when they deploy to Cloud Run, not
+# baked into the image. Empty (and hidden) in local development.
+APP_VERSION = env("APP_VERSION", default="")
 GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", default="")
 SECRET_KEY = env("SECRET_KEY")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
