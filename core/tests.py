@@ -94,15 +94,22 @@ class FooterVersionTests(TestCase):
         self.home.save_revision().publish()
 
     @override_settings(APP_VERSION="v1.4.0+2/31fc1c7")
-    def test_footer_shows_the_app_version_as_plain_text(self):
+    def test_footer_shows_the_version_after_the_copyright(self):
         response = self.client.get(self.home.url)
-        self.assertContains(response, ">v1.4.0+2/31fc1c7</p>")
-        self.assertNotContains(response, 'href="v1.4.0+2/31fc1c7"')
+        self.assertContains(
+            response, "Malaria Observer &middot; Version 1.4.0+2/31fc1c7</p>"
+        )
+        self.assertNotContains(response, "v1.4.0")
+
+    @override_settings(APP_VERSION="31fc1c7")
+    def test_footer_shows_a_bare_commit_unchanged(self):
+        response = self.client.get(self.home.url)
+        self.assertContains(response, "Malaria Observer &middot; Version 31fc1c7</p>")
 
     @override_settings(APP_VERSION="")
     def test_footer_shows_no_version_when_unset(self):
         response = self.client.get(self.home.url)
-        self.assertNotContains(response, "font-mono text-xs")
+        self.assertNotContains(response, "Version")
         # The copyright is still there, with nothing added after it.
         self.assertContains(response, "Malaria Observer</p>")
 
