@@ -27,6 +27,27 @@ def sample_filter_form(
     }
 
 
+@register.simple_tag(takes_context=True)
+def canonical_url(context):
+    """Full canonical URL of the current page, built from the Wagtail
+    Site's hostname rather than the request's Host header, with no query
+    string. Returns "" when there is no Site to build it from."""
+    from wagtail.models import Page, Site
+
+    request = context["request"]
+    page = context.get("page")
+    if isinstance(page, Page):
+        return page.get_full_url(request) or ""
+
+    site = (
+        Site.find_for_request(request)
+        or Site.objects.filter(is_default_site=True).first()
+    )
+    if site is None:
+        return ""
+    return site.root_url + request.path
+
+
 @register.simple_tag
 def home_page_url():
     from wagtail.models import Site

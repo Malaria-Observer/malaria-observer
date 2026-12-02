@@ -3,12 +3,16 @@ from django.contrib import admin
 from django.urls import include, path
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
+from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
 
+from core.views import robots_txt
 from explorer.views import ExplorerGeoView, ExplorerTableView
 from search import views as search_views
 
 urlpatterns = [
+    path("robots.txt", robots_txt, name="robots_txt"),
+    path("sitemap.xml", sitemap, name="sitemap"),
     path("django-07S/", admin.site.urls),
     path("wagtail-07S/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),

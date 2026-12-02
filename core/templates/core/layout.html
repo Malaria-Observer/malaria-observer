@@ -1,9 +1,11 @@
-<!DOCTYPE html>
+{% load core_extras %}<!DOCTYPE html>
 <html lang="en" x-data="{ dark: document.documentElement.classList.contains('dark') }" x-init="$watch('dark', v => { localStorage.setItem('theme', v ? 'dark' : 'light'); document.documentElement.classList.toggle('dark', v) })">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Malaria Observer - {{ page.seo_title|default:page.title }}{% endblock %}</title>
+    {% block robots %}{% endblock %}
+    {% block canonical %}{% canonical_url as canonical %}{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}{% endblock %}
 
     <script>
         if (localStorage.getItem('theme') === 'dark') {

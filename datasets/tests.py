@@ -111,6 +111,31 @@ class DatasetTests(TestCase):
         self.assertNotContains(response, "Pf7 Orphan")
         self.assertContains(response, "Pf8 Published")
 
+    def test_dataset_page_explorer_links_are_nofollow(self) -> None:
+        home_page = Site.objects.get(is_default_site=True).root_page
+        index_page = DatasetIndexPageFactory.build()
+        home_page.add_child(instance=index_page)
+
+        dataset = cast(Dataset, DatasetFactory(dataset_id="pf8", name="Pf8"))
+        SampleRecordFactory(
+            dataset=dataset,
+            country="Ghana",
+            country_latitude=6.0,
+            country_longitude=-1.0,
+        )
+        page = DatasetPage(title="Pf8 Page", dataset=dataset)
+        index_page.add_child(instance=page)
+
+        for url in (page.url, index_page.url):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(
+                    response, '<a href="/explorer/table/?set=pf8" rel="nofollow"'
+                )
+                self.assertContains(
+                    response, '<a href="/explorer/geo/?set=pf8" rel="nofollow"'
+                )
+
     def test_cannot_delete_dataset_with_sample_records(self) -> None:
         dataset = cast(Dataset, DatasetFactory())
         SampleRecordFactory(dataset=dataset)

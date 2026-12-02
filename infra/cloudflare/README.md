@@ -10,6 +10,9 @@ in `europe-west3`.
 | `production-proxy.js` | `malaria-observer-production-proxy` | `malaria-observer-production` |
 | `staging-proxy.js` | `malaria-observer-staging-proxy` | `malaria-observer-staging` |
 
+Both Workers answer any `www.` host with a 308 redirect to the same path and
+query on the apex domain, before proxying.
+
 These files are the source of truth. To deploy a change, paste the file into
 the Worker's code editor in the Cloudflare dashboard and deploy it there.
 

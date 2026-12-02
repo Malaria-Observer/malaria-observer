@@ -98,3 +98,34 @@ def test_search_with_out_of_range_page_falls_back_to_last_page(
     assert response.status_code == 200
     # 15 results at 10 per page = 2 pages → fallback should land on page 2
     assert response.context["search_results"].number == 2
+
+
+@pytest.mark.django_db
+def test_search_sends_robots_header_and_meta_tag(client) -> None:
+    response = client.get(reverse("search"), {"query": "Malaria"})
+
+    assert response["X-Robots-Tag"] == "noindex, nofollow"
+    assert (
+        '<meta name="robots" content="noindex, nofollow">' in response.content.decode()
+    )
+
+
+@pytest.mark.django_db
+def test_search_has_no_canonical_link(client) -> None:
+    response = client.get(reverse("search"), {"query": "Malaria"})
+
+    assert 'rel="canonical"' not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_search_pagination_links_are_nofollow(client, root_page: Page) -> None:
+    create_matching_pages(root_page, 25)
+
+    first = client.get(reverse("search"), {"query": "Malaria"}).content.decode()
+    assert 'page=2" rel="nofollow"' in first
+
+    middle = client.get(
+        reverse("search"), {"query": "Malaria", "page": 2}
+    ).content.decode()
+    assert 'page=1" rel="nofollow"' in middle
+    assert 'page=3" rel="nofollow"' in middle

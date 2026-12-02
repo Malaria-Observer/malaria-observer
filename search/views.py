@@ -6,6 +6,8 @@ from django.http import HttpRequest
 from django.template.response import TemplateResponse
 from wagtail.models import Page
 
+from core.constants import NOINDEX_NOFOLLOW
+
 logger = logging.getLogger(__name__)
 
 CONTENT_TYPE_MODELS = {
@@ -38,7 +40,7 @@ def search(request: HttpRequest) -> TemplateResponse:
     except EmptyPage:
         search_results = paginator.page(paginator.num_pages)
 
-    return TemplateResponse(
+    response = TemplateResponse(
         request,
         "search/search.html",
         {
@@ -47,3 +49,5 @@ def search(request: HttpRequest) -> TemplateResponse:
             "content_type": content_type,
         },
     )
+    response["X-Robots-Tag"] = NOINDEX_NOFOLLOW
+    return response
