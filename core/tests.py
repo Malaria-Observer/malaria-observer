@@ -320,3 +320,27 @@ class FramingTests(WagtailPageTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
         self.assertContains(response, "<strong>body</strong>")
+
+    @override_settings(REQUIRE_ORIGIN_SECRET=True, ORIGIN_SECRET="preview-secret")
+    def test_page_preview_works_when_origin_secret_is_required(self):
+        self.login()
+        url = reverse("wagtailadmin_pages:preview_on_edit", args=[self.home.pk])
+        headers = {"X-Origin-Secret": "preview-secret"}
+        form_data = nested_form_data(
+            {
+                "title": "Welcome",
+                "slug": "welcome",
+                "body": streamfield([("markdown", "Preview **body** text")]),
+            }
+        )
+
+        response = self.client.post(url, form_data, headers=headers)
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<strong>body</strong>")
+
+        # Without the header the real request is still refused.
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 403)
