@@ -119,6 +119,10 @@ GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", default="")
 SECRET_KEY = env("SECRET_KEY")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+# Refuse to be framed by default. Wagtail's page preview (shown in an iframe in
+# the admin) doesn't need this relaxed: its preview views set
+# X-Frame-Options: SAMEORIGIN on their own responses, overriding this value.
+X_FRAME_OPTIONS = "DENY"
 
 # Shared secret that the Cloudflare Worker sends in the X-Origin-Secret header.
 # Staging and production turn REQUIRE_ORIGIN_SECRET on, so requests sent
@@ -211,7 +215,8 @@ WAGTAILSEARCH_BACKENDS = {
 
 # Base URL to use when referring to full URLs within the Wagtail admin backend -
 # e.g. in notification emails. Don't include '/admin' or a trailing slash
-WAGTAILADMIN_BASE_URL = "http://example.com"
+# Staging and production set their own; this is the local development value.
+WAGTAILADMIN_BASE_URL = "http://localhost:8000"
 
 # Allowed file extensions for documents in the document library.
 # This can be omitted to allow all files, but note that this may present a security risk
@@ -227,7 +232,6 @@ WAGTAILDOCS_EXTENSIONS = [
     "rtf",
     "txt",
     "xlsx",
-    "zip",
 ]
 
 # Maximum upload size for documents in bytes.

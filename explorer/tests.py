@@ -545,6 +545,25 @@ class ImportDatasetCommandTests(TestCase):
 
         Path(path).unlink()
 
+    def test_short_row_raises_clear_error_naming_the_row(self):
+        good_row = (
+            "FP0001\t1147-PF-MR-CONWAY\tGhana\tAshanti\t6.0\t-1.0\t6.1\t-1.1\t"
+            "2014\tERR001\tFP0001\tAF-W\t82.16\tTrue\tAnalysis_set\tgDNA\tTrue"
+        )
+        # The second data row stops after the Year column.
+        short_row = (
+            "FP0002\t1147-PF-MR-CONWAY\tGhana\tAshanti\t6.0\t-1.0\t6.1\t-1.1\t2014"
+        )
+        path = self._write_tsv([good_row, short_row])
+
+        with self.assertRaisesMessage(CommandError, "Row 3") as context:
+            call_command("import_dataset", "pf7", path)
+
+        self.assertIn("too few columns", str(context.exception))
+        self.assertEqual(SampleRecord.objects.filter(dataset=self.dataset).count(), 0)
+
+        Path(path).unlink()
+
     def test_unknown_dataset_id_raises_clear_error(self):
         path = self._write_tsv(
             [

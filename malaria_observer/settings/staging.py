@@ -7,22 +7,45 @@ DEBUG = False
 # Only accept requests forwarded by the Cloudflare Worker (see base.py).
 REQUIRE_ORIGIN_SECRET = True
 
-# ManifestStaticFilesStorage is recommended in production, to prevent
-# outdated JavaScript / CSS assets being served from cache
-# (e.g. after a Wagtail upgrade).
-# See https://docs.djangoproject.com/en/6.0/ref/contrib/staticfiles/#manifeststaticfilesstorage
-STORAGES["staticfiles"]["BACKEND"] = (
-    "whitenoise.storage.CompressedManifestStaticFilesStorage"
-)
+WAGTAILADMIN_BASE_URL = "https://staging.malaria.observer"
 
-STORAGES["default"] = {
-    "BACKEND": "storages.backends.gcloud.GoogleCloudStorage",
-    "OPTIONS": {
-        "bucket_name": env("GS_BUCKET_NAME"),
-        "project_id": env("GS_PROJECT_ID"),
-        "querystring_auth": False,
-        "location": "media",
-        "file_overwrite": False,
+# The Cloudflare Worker sends X-Forwarded-Proto: https (see
+# SECURE_PROXY_SSL_HEADER in base.py), so requests it forwards count as
+# secure and the redirect can't loop.
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
+# One year, for this host only. No includeSubDomains or preload yet: not every
+# subdomain is confirmed to be HTTPS-only, and a preload entry is very hard to
+# undo. Revisit once that is settled.
+SECURE_HSTS_SECONDS = 31536000
+SILENCED_SYSTEM_CHECKS = [
+    "security.W005",  # HSTS without includeSubDomains, deliberately (see above)
+    "security.W021",  # HSTS without preload, deliberately (see above)
+]
+
+# Build new dicts rather than editing base's in place, so importing this
+# module can't change the storage settings of anything else that shares them.
+STORAGES = {
+    **STORAGES,
+    # ManifestStaticFilesStorage is recommended in production, to prevent
+    # outdated JavaScript / CSS assets being served from cache
+    # (e.g. after a Wagtail upgrade).
+    # See https://docs.djangoproject.com/en/6.0/ref/contrib/staticfiles/#manifeststaticfilesstorage
+    "staticfiles": {
+        **STORAGES["staticfiles"],
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+    "default": {
+        "BACKEND": "storages.backends.gcloud.GoogleCloudStorage",
+        "OPTIONS": {
+            "bucket_name": env("GS_BUCKET_NAME"),
+            "project_id": env("GS_PROJECT_ID"),
+            "querystring_auth": False,
+            "location": "media",
+            "file_overwrite": False,
+        },
     },
 }
 
