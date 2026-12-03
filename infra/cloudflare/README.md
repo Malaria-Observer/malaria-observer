@@ -10,8 +10,12 @@ in `europe-west3`.
 | `production-proxy.js` | `malaria-observer-production-proxy` | `malaria-observer-production` |
 | `staging-proxy.js` | `malaria-observer-staging-proxy` | `malaria-observer-staging` |
 
-Both Workers answer any `www.` host with a 308 redirect to the same path and
-query on the apex domain, before proxying.
+Both Workers answer any `www.` host, and any plain `http` request, with a 308
+redirect to the same path and query on `https` and the apex domain, before
+proxying. They always call Cloud Run over `https`, because the origin secret
+travels in a request header. Cloudflare's **Always Use HTTPS** setting (SSL/TLS
+-> Edge Certificates) should also be on, so `http` is upgraded before the
+Worker runs.
 
 These files are the source of truth. To deploy a change, paste the file into
 the Worker's code editor in the Cloudflare dashboard and deploy it there.
