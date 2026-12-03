@@ -43,6 +43,27 @@ class OriginSecretMiddlewareTests(SimpleTestCase):
         self.assertEqual(self.get().status_code, 403)
         self.assertEqual(self.get({"X-Origin-Secret": ""}).status_code, 403)
 
+    @override_settings(REQUIRE_ORIGIN_SECRET=True, ORIGIN_SECRET=SECRET)
+    def test_refuses_client_supplied_dummy_markers(self) -> None:
+        request = self.factory.get(
+            "/wagtail-07S/login/?is_dummy=1",
+            headers={"X-Is-Dummy": "1", "Is-Dummy": "1"},
+            is_dummy="1",
+        )
+        self.assertEqual(self.middleware(request).status_code, 403)
+
+    @override_settings(REQUIRE_ORIGIN_SECRET=True, ORIGIN_SECRET=SECRET)
+    def test_allows_server_marked_dummy_request(self) -> None:
+        request = self.factory.get("/")
+        request.is_dummy = True  # type: ignore[attr-defined]
+        self.assertEqual(self.middleware(request).status_code, 200)
+
+    @override_settings(REQUIRE_ORIGIN_SECRET=True, ORIGIN_SECRET="")
+    def test_dummy_request_allowed_even_without_configured_secret(self) -> None:
+        request = self.factory.get("/")
+        request.is_dummy = True  # type: ignore[attr-defined]
+        self.assertEqual(self.middleware(request).status_code, 200)
+
     def test_refusal_does_not_echo_the_secret(self) -> None:
         with self.settings(REQUIRE_ORIGIN_SECRET=True, ORIGIN_SECRET=SECRET):
             response = self.get({"X-Origin-Secret": "wrong"})
