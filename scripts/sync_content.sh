@@ -12,6 +12,9 @@
 #     cross environments.
 #   - Always takes a safety dump of the TARGET before writing to it.
 #   - Defaults to a dry run (--list) unless you pass --apply.
+#   - Keeps each environment's own Wagtail Site address (hostname and
+#     port): after a restore, the default Site is reset to the TARGET's
+#     address, because canonical links and the sitemap are built from it.
 #   - Optional --tables allowlist, so once staging becomes the Wagtail
 #     "source of truth" you can restrict local->staging pushes to only the
 #     non-Wagtail data-import tables you actually intend to move.
@@ -94,6 +97,19 @@ BOOTSTRAP_TABLES=(
   auth_group_permissions
   wagtailcore_locale
 )
+
+# Each environment's own address for its default Wagtail Site, as
+# "hostname port". The Site row can't simply be excluded from the dump: it
+# points at the root page, and the content truncate (CASCADE) empties it
+# along with the page tree. So it travels with the content and is reset to
+# the target's address straight after the restore.
+site_address_for() {
+  case "$1" in
+    production) echo "malaria.observer 443" ;;
+    staging) echo "staging.malaria.observer 443" ;;
+    local) echo "localhost 80" ;;
+  esac
+}
 
 # ---- Arg parsing --------------------------------------------------------
 
@@ -259,6 +275,31 @@ truncate_content_tables_on_production() {
   psql "$PRODUCTION_DATABASE_URL" -c "$stmt"
 }
 
+# Reset the default Site on the target to the target's own address, and
+# fail loudly if there is no default Site (for example a --tables restore
+# that truncated the page tree but didn't bring the Site row with it).
+reset_site_record() {
+  local target="$1" host port sql result
+  read -r host port <<< "$(site_address_for "$target")"
+  sql="UPDATE wagtailcore_site SET hostname = '$host', port = $port WHERE is_default_site RETURNING hostname, port;"
+  echo "==> Resetting the default Wagtail Site on ${target} to ${host}:${port}..."
+  if [[ "$target" == "local" ]]; then
+    result=$(docker compose exec -T "$LOCAL_DB_SERVICE" \
+      psql -U "$LOCAL_DB_USER" -d "$LOCAL_DB_NAME" -v ON_ERROR_STOP=1 -tA -c "$sql")
+  elif [[ "$target" == "production" ]]; then
+    result=$(psql "$PRODUCTION_DATABASE_URL" -v ON_ERROR_STOP=1 -tA -c "$sql")
+  else
+    result=$(psql "$STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 -tA -c "$sql")
+  fi
+  if [[ -z "$result" ]]; then
+    echo "WARNING: ${target} has no default Wagtail Site after the restore." >&2
+    echo "Add one in the ${target} Wagtail admin (Settings -> Sites):" >&2
+    echo "hostname ${host}, port ${port}, default site ticked." >&2
+    return 1
+  fi
+  echo "Default Site is now: ${result}"
+}
+
 safety_dump_target() {
   local target="$1" # "local", "staging", or "production"
   local out="$BACKUP_DIR/pre-sync-${target}-${TIMESTAMP}.dump"
@@ -349,6 +390,7 @@ if [[ "$APPLY" != "true" ]]; then
   echo "Review the table list above, then re-run with --apply to actually restore."
   echo "Note: content tables will be REPLACED (truncated then reloaded) on the"
   echo "target -- bootstrap tables are merged (existing rows kept on conflict)."
+  echo "The default Wagtail Site is then reset to $TARGET_LABEL's own address."
   exit 0
 fi
 
@@ -366,6 +408,8 @@ if [[ "$TO" == "staging" ]]; then
   pg_restore --data-only \
     -d "$STAGING_DATABASE_URL" "$SOURCE_DUMP"
 
+  reset_site_record staging
+
   echo "==> Rebuilding Wagtail search index on staging..."
   echo "    (run separately, e.g.:)"
   echo "    gcloud run jobs execute migrate-staging --region=europe-west3 --project=malaria-observer \\"
@@ -381,6 +425,8 @@ elif [[ "$TO" == "production" ]]; then
   echo "==> Replacing content tables in PRODUCTION..."
   pg_restore --data-only \
     -d "$PRODUCTION_DATABASE_URL" "$SOURCE_DUMP"
+
+  reset_site_record production
 
   echo "==> Rebuilding Wagtail search index on production..."
   echo "    (run separately, e.g.:)"
@@ -401,6 +447,8 @@ else
   docker compose exec -T "$LOCAL_DB_SERVICE" \
     pg_restore --data-only --disable-triggers \
       -U "$LOCAL_DB_USER" -d "$LOCAL_DB_NAME" /tmp/sync_apply.dump
+
+  reset_site_record local
 
   echo "==> You may want to run 'docker compose exec web python manage.py update_index' now."
 fi
