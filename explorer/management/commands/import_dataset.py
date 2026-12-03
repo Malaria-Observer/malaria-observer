@@ -96,7 +96,11 @@ def find_previous_release_column(header: list[str]) -> str:
     return candidates[0]
 
 
-def convert_value(field: str, raw_value: str) -> Any:
+def convert_value(field: str, raw_value: str | None) -> Any:
+    if raw_value is None:
+        # csv.DictReader leaves the fields of a short row as None.
+        raise ValueError(f"no value for {field!r} (the row has too few columns)")
+
     value = raw_value.strip()
 
     if field in NULLABLE_FIELDS and value == "":

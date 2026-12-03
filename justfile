@@ -30,6 +30,18 @@ typecheck:
 djangocheck:
     uv run python manage.py check
 
+# Django deployment check against the production settings, with dummy values
+# (nothing here connects to a database or a cloud service)
+deploycheck:
+    DJANGO_SETTINGS_MODULE=malaria_observer.settings.production \
+    SECRET_KEY=dummy-deploy-check-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz \
+    ALLOWED_HOSTS=malaria.observer \
+    DATABASE_URL=sqlite:///dummy.db \
+    GS_BUCKET_NAME=dummy \
+    GS_PROJECT_ID=dummy \
+    SENTRY_DSN= \
+    uv run python manage.py check --deploy --fail-level WARNING
+
 # Make database migrations
 makemigrations:
     uv run python manage.py makemigrations
@@ -43,4 +55,4 @@ test:
     uv run pytest --create-db
 
 # Run all checks, without migrate
-check: lockcheck lint format typecheck test djangocheck
+check: lockcheck lint format typecheck test djangocheck deploycheck

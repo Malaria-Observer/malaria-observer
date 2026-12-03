@@ -1,10 +1,13 @@
 from typing import cast
 
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 from wagtail.models import Site
 from wagtail.rich_text import RichText
 from wagtail.test.utils import WagtailPageTestCase
+from wagtail.test.utils.form_data import nested_form_data, streamfield
 
+from core.markdown import render_markdown
 from core.models import ContactPage
 from core.templatetags.core_extras import canonical_url
 from datasets.factories import DatasetIndexPageFactory
@@ -193,3 +196,127 @@ class CanonicalLinkTests(TestCase):
             canonical_url({"request": request}),
             "https://malaria.observer/some/path/",
         )
+
+
+class MarkdownSanitisationTests(SimpleTestCase):
+    def test_empty_value_renders_as_empty_string(self):
+        self.assertEqual(render_markdown(""), "")
+        self.assertEqual(render_markdown(None), "")
+
+    def test_script_tag_and_its_content_are_removed(self):
+        html = render_markdown("Hello\n\n<script>alert(1)</script>\n\nWorld")
+        self.assertNotIn("<script", html)
+        self.assertNotIn("alert(1)", html)
+        self.assertIn("Hello", html)
+        self.assertIn("World", html)
+
+    def test_iframe_is_removed(self):
+        html = render_markdown('<iframe src="https://example.com/x"></iframe>')
+        self.assertNotIn("<iframe", html)
+
+    def test_event_handler_attributes_are_removed(self):
+        html = render_markdown('<img src="x.png" alt="a" onerror="alert(1)">')
+        self.assertIn("<img", html)
+        self.assertIn('src="x.png"', html)
+        self.assertNotIn("onerror", html)
+        self.assertNotIn("alert", html)
+
+    def test_javascript_links_are_removed(self):
+        html = render_markdown("[click](javascript:alert(1))")
+        self.assertNotIn("javascript:", html)
+        self.assertIn("click", html)
+
+    def test_javascript_links_in_raw_html_are_removed(self):
+        html = render_markdown('<a href="javascript:alert(1)">click</a>')
+        self.assertNotIn("javascript:", html)
+
+    def test_inline_styles_other_than_text_align_are_removed(self):
+        html = render_markdown(
+            '<p style="position:fixed;top:0">x</p>\n\n'
+            '<table><tr><td style="color:red;text-align:center">y</td></tr></table>'
+        )
+        self.assertNotIn("position", html)
+        self.assertNotIn("color", html)
+        self.assertIn("text-align", html)
+
+    def test_table_survives_with_alignment(self):
+        html = render_markdown("| a | b |\n|:--|--:|\n| 1 | 2 |")
+        self.assertIn("<table>", html)
+        self.assertIn("<thead>", html)
+        self.assertIn('<th style="text-align:left">a</th>', html)
+        self.assertIn('<td style="text-align:right">2</td>', html)
+
+    def test_fenced_code_block_survives(self):
+        html = render_markdown("```python\nprint(1 < 2)\n```")
+        self.assertIn('<pre><code class="language-python">', html)
+        self.assertIn("print(1 &lt; 2)", html)
+
+    def test_footnote_survives_with_its_links(self):
+        html = render_markdown("Text[^1]\n\n[^1]: The note.")
+        self.assertIn('<sup id="fnref:1">', html)
+        self.assertIn('href="#fn:1"', html)
+        self.assertIn('<li id="fn:1">', html)
+        self.assertIn('href="#fnref:1"', html)
+        self.assertIn("The note.", html)
+
+    def test_abbreviation_and_definition_list_survive(self):
+        html = render_markdown(
+            "The HTML spec.\n\n*[HTML]: Hyper Text\n\nTerm\n:   Meaning"
+        )
+        self.assertIn('<abbr title="Hyper Text">HTML</abbr>', html)
+        self.assertIn("<dl>", html)
+        self.assertIn("<dt>Term</dt>", html)
+        self.assertIn("<dd>Meaning</dd>", html)
+
+    def test_headings_lists_and_images_survive(self):
+        html = render_markdown("# Title\n\n- one\n- two\n\n![alt text](/pic.png)")
+        self.assertIn("<h1>Title</h1>", html)
+        self.assertIn("<li>one</li>", html)
+        self.assertIn('<img alt="alt text" src="/pic.png">', html)
+
+    def test_external_links_open_in_a_new_tab_without_opener(self):
+        html = render_markdown("[site](https://example.com/page?a=1&b=2)")
+        self.assertIn(
+            '<a href="https://example.com/page?a=1&amp;b=2" target="_blank" '
+            'rel="noopener noreferrer">site</a>',
+            html,
+        )
+
+    def test_internal_and_fragment_links_are_left_alone(self):
+        html = render_markdown("[home](/datasets/) and [top](#top)")
+        self.assertIn('<a href="/datasets/">home</a>', html)
+        self.assertIn('<a href="#top">top</a>', html)
+        self.assertNotIn("_blank", html)
+
+
+class FramingTests(WagtailPageTestCase):
+    def setUp(self):
+        root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome", slug="welcome")
+        root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+
+    def test_public_pages_cannot_be_framed(self):
+        response = self.client.get("/welcome/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+
+    def test_page_preview_can_still_be_framed_by_the_admin(self):
+        self.login()
+        url = reverse("wagtailadmin_pages:preview_on_edit", args=[self.home.pk])
+        form_data = nested_form_data(
+            {
+                "title": "Welcome",
+                "slug": "welcome",
+                "body": streamfield([("markdown", "Preview **body** text")]),
+            }
+        )
+
+        response = self.client.post(url, form_data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["is_valid"], True)
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertContains(response, "<strong>body</strong>")
