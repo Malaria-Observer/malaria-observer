@@ -1,6 +1,9 @@
 from .base import *
 from .logging_config import LOGGING
 
+# Enforced here, so problems show up in development.
+SECURE_CSP = SITE_CSP
+
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 LOGGING = LOGGING.copy()

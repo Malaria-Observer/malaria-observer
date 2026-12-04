@@ -36,6 +36,8 @@ names = [
     "CSRF_COOKIE_SECURE",
     "DEBUG",
     "REQUIRE_ORIGIN_SECRET",
+    "SECURE_CSP",
+    "SECURE_CSP_REPORT_ONLY",
     "SECURE_HSTS_INCLUDE_SUBDOMAINS",
     "SECURE_HSTS_PRELOAD",
     "SECURE_HSTS_SECONDS",
@@ -50,6 +52,7 @@ names = [
 ]
 values = {name: getattr(module, name, None) for name in names}
 values["BASE_STORAGES"] = base.STORAGES
+values["BASE_SITE_CSP"] = base.SITE_CSP
 print(json.dumps(values))
 """
 

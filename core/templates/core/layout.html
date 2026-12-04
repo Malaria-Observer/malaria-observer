@@ -1,5 +1,5 @@
 {% load core_extras %}<!DOCTYPE html>
-<html lang="en" x-data="{ dark: document.documentElement.classList.contains('dark') }" x-init="$watch('dark', v => { localStorage.setItem('theme', v ? 'dark' : 'light'); document.documentElement.classList.toggle('dark', v) })">
+<html lang="en" x-data="theme">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,8 @@
     {% endif %}
 
     <link rel="stylesheet" href="{% static 'dist/css/site.css' %}">
+    {# Alpine's CSP build; the components must be registered before it starts. #}
+    <script defer src="{% static 'js/alpine-components.js' %}"></script>
     <script defer src="{% static 'dist/vendor/alpine/alpine.min.js' %}"></script>
 
     <link rel="icon" type="image/svg+xml" href="{% static 'svg/logo.svg' %}">
@@ -25,7 +27,7 @@
 </head>
 
 <body class="min-h-dvh flex flex-col bg-bone dark:bg-bgdark text-ink dark:text-inkdark font-serif transition-colors">
-    <nav x-data="{ open: false }" class="bg-white dark:bg-surface-dark border-b border-border dark:border-border-dark px-4 py-3">
+    <nav x-data="disclosure" data-open="false" class="bg-white dark:bg-surface-dark border-b border-border dark:border-border-dark px-4 py-3">
         <div class="flex items-center justify-between">
             <a href="{% home_page_url %}" class="flex items-center gap-3">
                 <img src="{% static 'svg/logo.svg' %}" alt="Malaria Observer" class="h-9 w-9">
@@ -33,7 +35,7 @@
                     malaria<span class="text-blood mx-1">·</span><span class="font-medium text-gray-500 dark:text-gray-400">observer</span>
                 </span>
             </a>
-            <button @click="open = !open" class="sm:hidden p-2 text-ink dark:text-inkdark" aria-label="Toggle navigation">
+            <button @click="toggle" class="sm:hidden p-2 text-ink dark:text-inkdark" aria-label="Toggle navigation">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="3" y1="12" x2="21" y2="12"/>
                     <line x1="3" y1="6" x2="21" y2="6"/>
@@ -65,11 +67,11 @@
             <p>&copy; {% now "Y" %} Malaria Observer{% if APP_VERSION %} &middot; Version {{ APP_VERSION }}{% endif %}</p>
             <div class="flex flex-wrap gap-x-6 gap-y-2 items-center">
             <button
-                @click="dark = !dark"
+                @click="toggleTheme"
                 class="inline-flex items-center gap-1.5 hover:text-blood dark:hover:text-navy-light"
                 aria-label="Toggle dark mode"
             >
-                <span x-show="!dark" class="inline-flex items-center gap-1.5">
+                <span x-show="isLight" class="inline-flex items-center gap-1.5">
                     {% include "core/includes/icons/moon.html" %}
                     Dark
                 </span>
@@ -88,7 +90,7 @@
 
     {% if GOOGLE_ANALYTICS_ID %}
     <div
-        x-data="{ show: !localStorage.getItem('cookie_consent') }"
+        x-data="cookieConsent"
         x-show="show"
         x-cloak
         class="bg-white dark:bg-surface-dark border-t border-border dark:border-border-dark px-4 py-4"
@@ -100,14 +102,14 @@
             </p>
             <div class="flex gap-3 shrink-0">
                 <button
-                    @click="localStorage.setItem('cookie_consent', 'declined'); show = false"
+                    @click="decline"
                     class="inline-flex items-center gap-2 text-sm border border-border dark:border-border-dark text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded hover:bg-surface-alt dark:hover:bg-surface-dark-alt"
                 >
                     {% include "core/includes/icons/x.html" %}
                     Decline
                 </button>
                 <button
-                    @click="localStorage.setItem('cookie_consent', 'accepted'); gtag('consent', 'update', { analytics_storage: 'granted' }); show = false"
+                    @click="accept"
                     class="inline-flex items-center gap-2 text-sm bg-blood text-white px-3 py-1.5 rounded hover:bg-blood-hover"
                 >
                     {% include "core/includes/icons/check.html" %}

@@ -15,6 +15,7 @@ from typing import Any
 
 import django_stubs_ext
 import environ
+from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -67,6 +68,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "malaria_observer.middleware.OriginSecretMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "malaria_observer.middleware.CSPScopeMiddleware",
+    "malaria_observer.middleware.PermissionsPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -123,6 +127,41 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # the admin) doesn't need this relaxed: its preview views set
 # X-Frame-Options: SAMEORIGIN on their own responses, overriding this value.
 X_FRAME_OPTIONS = "DENY"
+
+# URL paths (without the leading slash) of the Django and Wagtail admin. They
+# are used by malaria_observer/urls.py, and by the CSP scope middleware, which
+# adds no site policy under them.
+DJANGO_ADMIN_PATH = "django-07S/"
+WAGTAIL_ADMIN_PATH = "wagtail-07S/"
+ADMIN_PATH_PREFIXES = (DJANGO_ADMIN_PATH, WAGTAIL_ADMIN_PATH)
+
+# Content Security Policy. No 'unsafe-inline', 'unsafe-eval' or nonces: all
+# scripts and styles are static files. Google Analytics is the only script
+# host; OpenStreetMap supplies the map tiles. Dev and test enforce this as it
+# is; staging and production add their media bucket to img-src and report only
+# (see their settings modules). frame-ancestors matches X_FRAME_OPTIONS.
+SITE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF, "https://www.googletagmanager.com"],
+    "style-src": [CSP.SELF],
+    "font-src": [CSP.SELF],
+    "img-src": [
+        CSP.SELF,
+        "https://tile.openstreetmap.org",
+        "https://*.google-analytics.com",
+        "https://*.googletagmanager.com",
+    ],
+    "connect-src": [
+        CSP.SELF,
+        "https://*.google-analytics.com",
+        "https://*.analytics.google.com",
+        "https://*.googletagmanager.com",
+    ],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+}
 
 # Shared secret that the Cloudflare Worker sends in the X-Origin-Secret header.
 # Staging and production turn REQUIRE_ORIGIN_SECRET on, so requests sent

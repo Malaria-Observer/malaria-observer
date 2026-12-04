@@ -53,6 +53,19 @@ MEDIA_URL = f"https://storage.googleapis.com/{env('GS_BUCKET_NAME')}/media/"
 
 GS_FILE_OVERWRITE = False
 
+# Report only, with no reporting endpoint: violations show in the browser
+# console, and a later change will enforce the policy. Images from the media
+# bucket are allowed by path (a source ending in "/" matches only that prefix),
+# not by the whole storage.googleapis.com host. This is a new dict, so base's
+# SITE_CSP isn't changed.
+SECURE_CSP_REPORT_ONLY = {
+    **SITE_CSP,
+    "img-src": [
+        *SITE_CSP["img-src"],
+        f"https://storage.googleapis.com/{env('GS_BUCKET_NAME')}/",
+    ],
+}
+
 SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     init_sentry(dsn=SENTRY_DSN, environment=ENVIRONMENT)

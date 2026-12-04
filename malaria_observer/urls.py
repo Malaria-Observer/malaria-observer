@@ -13,8 +13,8 @@ from search import views as search_views
 urlpatterns = [
     path("robots.txt", robots_txt, name="robots_txt"),
     path("sitemap.xml", sitemap, name="sitemap"),
-    path("django-07S/", admin.site.urls),
-    path("wagtail-07S/", include(wagtailadmin_urls)),
+    path(settings.DJANGO_ADMIN_PATH, admin.site.urls),
+    path(settings.WAGTAIL_ADMIN_PATH, include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path("search/", search_views.search, name="search"),
     path("explorer/table/", ExplorerTableView.as_view(), name="explorer_table"),

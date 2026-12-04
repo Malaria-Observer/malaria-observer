@@ -93,6 +93,18 @@ html.dark select:not([class]) {
   border-color: #2a2733;
 }
 
+/* Column alignment in Markdown tables. The Markdown renderer emits align
+   attributes rather than style attributes, which the Content Security Policy forbids. */
+.prose :is(th, td)[align="left"] {
+  text-align: left;
+}
+.prose :is(th, td)[align="center"] {
+  text-align: center;
+}
+.prose :is(th, td)[align="right"] {
+  text-align: right;
+}
+
 /* The year filter on the explorer pages (its widget used to carry a style attribute). */
 #id_year {
   width: 5em;
