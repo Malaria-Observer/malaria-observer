@@ -10,6 +10,11 @@ down:
 run:
     uv run python manage.py runserver
 
+# Build the front-end assets (needs Node, see .node-version); not part of `check`
+assets:
+    npm ci --ignore-scripts
+    npm run build
+
 # Lock checks
 lockcheck:
     uv lock --check

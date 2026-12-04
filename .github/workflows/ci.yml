@@ -40,8 +40,29 @@ jobs:
           python-version: "3.13"
           enable-cache: true
 
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
       - name: Sync dependencies
         run: uv sync --group dev
+
+      - name: Install front-end packages
+        run: npm ci --ignore-scripts
+
+      - name: Build front-end assets
+        run: npm run build
+
+      - name: Collect static files (catches broken file references in the CSS)
+        env:
+          DJANGO_SETTINGS_MODULE: malaria_observer.settings.base
+          SECRET_KEY: dummy
+          DATABASE_URL: sqlite:///dummy.db
+          GS_BUCKET_NAME: dummy
+          GS_PROJECT_ID: dummy
+        run: uv run python manage.py collectstatic --noinput --clear
 
       - name: Lock file check
         run: uv lock --check

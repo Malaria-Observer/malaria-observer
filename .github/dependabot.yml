@@ -13,6 +13,33 @@ updates:
       - "leehart3000"
     open-pull-requests-limit: 5
 
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Tailwind 4 and Leaflet 2 are rewrites (new config, new API):
+      # upgrade each as its own task, not through a Dependabot pull request.
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "leaflet"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "dependencies"
+      - "npm"
+    reviewers:
+      - "leehart3000"
+    assignees:
+      - "leehart3000"
+    open-pull-requests-limit: 5
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

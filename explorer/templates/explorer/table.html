@@ -1,5 +1,5 @@
 {% extends "core/layout.html" %}
-{% load core_extras explorer_extras %}
+{% load core_extras explorer_extras static %}
 
 {% block title %}Malaria Observer - Datatable Explorer: {{ dataset.name }}{% endblock %}
 
@@ -36,7 +36,7 @@
 
         <div class="flex items-center gap-2 text-sm">
             <label for="page-size-select" class="text-gray-500">Samples per page:</label>
-            <select id="page-size-select" onchange="window.location.href=this.value" class="border border-border dark:border-border-dark rounded px-2 py-1 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
+            <select id="page-size-select" class="border border-border dark:border-border-dark rounded px-2 py-1 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
                 {% for size in page_size_choices %}
                     <option value="?{{ page_size_query|get_item:size }}"
                             {% if size|stringformat:"s" == selected_page_size %}selected{% endif %}>
@@ -125,5 +125,6 @@
         </div>
     {% endif %}
 
+    <script src="{% static 'js/explorer-table.js' %}"></script>
 </div>
 {% endblock %}

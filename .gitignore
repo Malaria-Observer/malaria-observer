@@ -253,5 +253,9 @@ docs/_build/
 # Static files
 /static/
 
+# Front-end assets: installed packages and the built output (see `just assets`)
+node_modules/
+/malaria_observer/static/dist/
+
 # macOS Finder metadata
 .DS_Store
