@@ -1,5 +1,10 @@
 {% extends "core/layout.html" %}
-{% load core_extras %}
+{% load core_extras static %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'dist/vendor/leaflet/leaflet.css' %}">
+    <link rel="stylesheet" href="{% static 'dist/vendor/leaflet.fullscreen/Control.FullScreen.css' %}">
+{% endblock %}
 
 {% block title %}Malaria Observer - Geographic Explorer: {{ dataset.name }}{% endblock %}
 
@@ -13,9 +18,6 @@
 
     {% explorer_nav_buttons dataset "geo" %}
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.css">
-
     {% sample_filter_form dataset filter reset_query show_level_selector=True %}
 
     <p class="text-gray-500 dark:text-gray-400 mb-4">
@@ -27,45 +29,15 @@
     </p>
 
     {% if locations %}
-        <div id="map" style="height: 600px;" class="rounded border border-border dark:border-border-dark"></div>
+        <div id="map" class="h-[600px] rounded border border-border dark:border-border-dark"></div>
     {% else %}
         <p class="text-gray-500 dark:text-gray-400 py-8 text-center">No location data available at this level for the current filter.</p>
     {% endif %}
 
     {{ locations_data|json_script:"locations-data" }}
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.js"></script>
-    <script>
-        (function () {
-            var dataEl = document.getElementById("locations-data");
-            if (!dataEl) return;
-            var locations = JSON.parse(dataEl.textContent);
-            if (!locations.length) return;
-
-            var map = L.map("map", { fullscreenControl: true });
-            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                maxZoom: 19
-            }).addTo(map);
-
-            var bounds = [];
-            locations.forEach(function (loc) {
-                var radius = Math.max(6, Math.min(30, Math.sqrt(loc.count) * 2));
-                var marker = L.circleMarker([loc.lat, loc.lon], {
-                    radius: radius,
-                    color: "#600B0B",
-                    fillColor: "#8C1010",
-                    fillOpacity: 0.6,
-                    weight: 1
-                });
-                marker.bindPopup(loc.label + ": " + loc.count + " sample" + (loc.count === 1 ? "" : "s"));
-                marker.addTo(map);
-                bounds.push([loc.lat, loc.lon]);
-            });
-
-            map.fitBounds(bounds, { padding: [20, 20] });
-        })();
-    </script>
+    <script src="{% static 'dist/vendor/leaflet/leaflet.js' %}"></script>
+    <script src="{% static 'dist/vendor/leaflet.fullscreen/Control.FullScreen.js' %}"></script>
+    <script src="{% static 'js/geo-map.js' %}"></script>
 </div>
 {% endblock %}

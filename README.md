@@ -10,6 +10,7 @@ exploration and visualisations.
 
 - Python 3.13
 - uv
+- Node 24 (see `.node-version`), to build the front-end assets
 - Docker Desktop
 - just
 
@@ -19,12 +20,32 @@ exploration and visualisations.
 git clone <repo>
 cd malaria-observer
 uv sync
+just assets
 cp .env.example .env
 just up
 just migrate
 uv run python manage.py createsuperuser
 just run
 ```
+
+## Front-end assets
+
+The pages load no CSS, JavaScript or fonts from other sites. `just assets`
+(`npm ci --ignore-scripts`, then `npm run build`) writes them to
+`malaria_observer/static/dist/`, which Git ignores. Run it after cloning and
+whenever `package-lock.json`, a template or `assets/css/site.css` changes;
+the Docker image and CI build them the same way. `just check` doesn't need
+them.
+
+- **CSS:** Tailwind 3 (`tailwind.config.js`, `assets/css/site.css`), built
+  from the classes used in the templates.
+- **Leaflet, Leaflet.fullscreen and Alpine:** copied from `node_modules` by
+  `scripts/build-vendor.mjs`. Each keeps its licence file beside it.
+- **Fonts:** EB Garamond and IBM Plex Mono, from the `@fontsource` packages
+  (only the latin and latin-ext subsets, and the weights the site uses),
+  under the SIL Open Font License 1.1. The licence files are in
+  `static/dist/fonts/`.
+- **Not self-hosted:** the map tiles (OpenStreetMap) and Google Analytics.
 
 ## Daily development
 

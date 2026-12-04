@@ -1,4 +1,18 @@
-# Stage 1 — build
+# Stage 1 — front-end assets (Tailwind CSS, vendored JS and fonts)
+FROM node:24-bookworm-slim AS assets
+
+WORKDIR /app
+
+# Copy the package files first so Docker can cache the install layer
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+# The Tailwind build reads the templates and scripts, so it needs the rest of the source
+COPY . .
+RUN npm run build
+
+
+# Stage 2 — build
 FROM python:3.13-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /uvx /usr/local/bin/
@@ -20,8 +34,11 @@ RUN uv sync --locked --no-dev
 # Copy all the files except the ones in .dockerignore
 COPY . .
 
+# Only the built assets come across from the Node stage, not node_modules
+COPY --from=assets /app/malaria_observer/static/dist ./malaria_observer/static/dist
 
-# Stage 2 — runtime
+
+# Stage 3 — runtime
 FROM python:3.13-slim-bookworm AS runtime
 
 WORKDIR /app

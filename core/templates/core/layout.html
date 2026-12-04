@@ -7,93 +7,24 @@
     {% block robots %}{% endblock %}
     {% block canonical %}{% canonical_url as canonical %}{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}{% endblock %}
 
-    <script>
-        if (localStorage.getItem('theme') === 'dark') {
-            document.documentElement.classList.add('dark');
-        }
-    </script>
+    {% load static %}
+    <script src="{% static 'js/theme-init.js' %}"></script>
 
     {% if GOOGLE_ANALYTICS_ID %}
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('consent', 'default', {
-            'analytics_storage': 'denied'
-        });
-        if (localStorage.getItem('cookie_consent') === 'accepted') {
-            gtag('consent', 'update', { 'analytics_storage': 'granted' });
-        }
-    </script>
+    <script src="{% static 'js/analytics.js' %}" data-ga-id="{{ GOOGLE_ANALYTICS_ID }}"></script>
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ GOOGLE_ANALYTICS_ID }}"></script>
-    <script>
-        gtag('js', new Date());
-        gtag('config', '{{ GOOGLE_ANALYTICS_ID }}');
-    </script>
     {% endif %}
 
-    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        blood: { DEFAULT: '#8C1010', hover: '#A81414', dark: '#600B0B' },
-                        navy: { DEFAULT: '#152060', mid: '#1E3484', light: '#7BA8F8' },
-                        sage: '#1E6E42',
-                        ochre: '#7A4A08',
-                        bone: '#F5F2EC',
-                        ink: '#18151E',
-                        surface: {
-                            DEFAULT: '#FFFFFF',
-                            alt: '#F0EDE6',
-                            dark: '#1A1820',
-                            'dark-alt': '#211F28',
-                        },
-                        inkdark: '#EBE8E0',
-                        border: { DEFAULT: '#DDD8CE', dark: '#2A2733' },
-                        bgdark: '#100E13',
-                    },
-                    fontFamily: {
-                        serif: ['"EB Garamond"', 'serif'],
-                        mono: ['"IBM Plex Mono"', 'monospace'],
-                    },
-                },
-            },
-        }
-    </script>
+    <link rel="stylesheet" href="{% static 'dist/css/site.css' %}">
+    <script defer src="{% static 'dist/vendor/alpine/alpine.min.js' %}"></script>
 
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    {% load static %}
     <link rel="icon" type="image/svg+xml" href="{% static 'svg/logo.svg' %}">
 
-    <style>
-        [x-cloak] { display: none; }
-
-        /* Fallback styling for form fields with no explicit classes (e.g. django-filter widgets) */
-        input:not([class]),
-        select:not([class]) {
-            background-color: #FFFFFF;
-            color: #18151E;
-            border: 1px solid #DDD8CE;
-            border-radius: 0.25rem;
-            padding: 0.25rem 0.5rem;
-        }
-        html.dark input:not([class]),
-        html.dark select:not([class]) {
-            background-color: #1A1820;
-            color: #EBE8E0;
-            border-color: #2A2733;
-        }
-    </style>
+    {# Override this in templates to add extra stylesheets #}
+    {% block extra_head %}{% endblock %}
 </head>
 
 <body class="min-h-dvh flex flex-col bg-bone dark:bg-bgdark text-ink dark:text-inkdark font-serif transition-colors">
-    {% load core_extras %}
     <nav x-data="{ open: false }" class="bg-white dark:bg-surface-dark border-b border-border dark:border-border-dark px-4 py-3">
         <div class="flex items-center justify-between">
             <a href="{% home_page_url %}" class="flex items-center gap-3">

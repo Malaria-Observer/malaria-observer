@@ -46,7 +46,7 @@ class SampleRecordFilter(django_filters.FilterSet):
     )
     year = django_filters.NumberFilter(
         label="Year",
-        widget=forms.NumberInput(attrs={"maxlength": "4", "style": "width: 5em;"}),
+        widget=forms.NumberInput(attrs={"maxlength": "4"}),
     )
     qc_pass = django_filters.TypedChoiceFilter(
         label="QC Pass",

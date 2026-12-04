@@ -28,5 +28,9 @@ htmlcov/
 media/
 static/
 
+# Front-end assets: the Docker build installs and builds these itself
+node_modules/
+malaria_observer/static/dist/
+
 # macOS
 .DS_Store
