@@ -230,21 +230,23 @@ class MarkdownSanitisationTests(SimpleTestCase):
         html = render_markdown('<a href="javascript:alert(1)">click</a>')
         self.assertNotIn("javascript:", html)
 
-    def test_inline_styles_other_than_text_align_are_removed(self):
+    def test_style_attributes_are_removed(self):
         html = render_markdown(
             '<p style="position:fixed;top:0">x</p>\n\n'
-            '<table><tr><td style="color:red;text-align:center">y</td></tr></table>'
+            '<table><tr><td style="color:red;text-align:center" align="center">y</td></tr></table>'
         )
+        self.assertNotIn("style", html)
         self.assertNotIn("position", html)
         self.assertNotIn("color", html)
-        self.assertIn("text-align", html)
+        self.assertIn('<td align="center">y</td>', html)
 
     def test_table_survives_with_alignment(self):
         html = render_markdown("| a | b |\n|:--|--:|\n| 1 | 2 |")
         self.assertIn("<table>", html)
         self.assertIn("<thead>", html)
-        self.assertIn('<th style="text-align:left">a</th>', html)
-        self.assertIn('<td style="text-align:right">2</td>', html)
+        self.assertIn('<th align="left">a</th>', html)
+        self.assertIn('<td align="right">2</td>', html)
+        self.assertNotIn("style", html)
 
     def test_fenced_code_block_survives(self):
         html = render_markdown("```python\nprint(1 < 2)\n```")

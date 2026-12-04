@@ -37,8 +37,9 @@ copy("leaflet.fullscreen/Control.FullScreen.css", "vendor/leaflet.fullscreen/Con
 copy("leaflet.fullscreen/icon-fullscreen.svg", "vendor/leaflet.fullscreen/icon-fullscreen.svg");
 copy("leaflet.fullscreen/LICENSE", "vendor/leaflet.fullscreen/LICENSE");
 
-// Alpine (the package ships no licence file, so the MIT text is kept in assets/).
-copy("alpinejs/dist/cdn.min.js", "vendor/alpine/alpine.min.js");
+// Alpine's CSP build, which never evaluates expressions with eval or Function
+// (the package ships no licence file, so the MIT text is kept in assets/).
+copy("@alpinejs/csp/dist/cdn.min.js", "vendor/alpine/alpine.min.js");
 copy("assets/licenses/alpinejs-LICENSE", "vendor/alpine/LICENSE");
 
 // Fonts: only the files that assets/css/site.css refers to, with their licences.

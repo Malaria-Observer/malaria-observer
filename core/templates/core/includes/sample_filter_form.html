@@ -1,6 +1,6 @@
-<div x-data="{ open: {{ filters_open|yesno:'true,false' }} }" class="mb-4">
-    <button @click="open = !open" type="button" class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="{ 'rotate-90': open }" class="transition-transform">
+<div x-data="disclosure" data-open="{{ filters_open|yesno:'true,false' }}" class="mb-4">
+    <button @click="toggle" type="button" class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="chevronClass" class="transition-transform">
             <polyline points="9 18 15 12 9 6"/>
         </svg>
         Filter data

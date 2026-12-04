@@ -40,7 +40,10 @@ them.
 - **CSS:** Tailwind 3 (`tailwind.config.js`, `assets/css/site.css`), built
   from the classes used in the templates.
 - **Leaflet, Leaflet.fullscreen and Alpine:** copied from `node_modules` by
-  `scripts/build-vendor.mjs`. Each keeps its licence file beside it.
+  `scripts/build-vendor.mjs`. Each keeps its licence file beside it. Alpine
+  is its CSP build (`@alpinejs/csp`), which can't evaluate expressions, so
+  templates only name properties and methods, and the components live in
+  `static/js/alpine-components.js`.
 - **Fonts:** EB Garamond and IBM Plex Mono, from the `@fontsource` packages
   (only the latin and latin-ext subsets, and the weights the site uses),
   under the SIL Open Font License 1.1. The licence files are in

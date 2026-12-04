@@ -1,0 +1,243 @@
+"""Tests for the Content Security Policy and the Permissions-Policy.
+
+Dev and test settings enforce the policy; staging and production only report
+(their modules are loaded in subprocesses, see test_settings.py).
+"""
+
+from typing import Any, cast
+
+import pytest
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.http import HttpRequest, HttpResponse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
+from wagtail.models import Page, Site
+from wagtail.test.utils import WagtailPageTestCase
+from wagtail.test.utils.form_data import nested_form_data, streamfield
+
+from articles.factories import ArticleIndexPageFactory, ArticlePageFactory
+from datasets.factories import DatasetFactory, DatasetIndexPageFactory
+from datasets.models import Dataset, DatasetPage
+from home.models import HomePage
+from malaria_observer.middleware import PermissionsPolicyMiddleware
+from malaria_observer.test_settings import DEPLOYED_MODULES, load_settings
+
+BUCKET_IMG_SOURCE = "https://storage.googleapis.com/dummy-bucket/"
+
+
+def directives(header: str) -> dict[str, list[str]]:
+    parsed: dict[str, list[str]] = {}
+    for part in header.split(";"):
+        name, *sources = part.split()
+        parsed[name] = sources
+    return parsed
+
+
+class EnforcedPolicyTests(TestCase):
+    def test_public_page_has_the_enforced_policy(self) -> None:
+        response = self.client.get(reverse("robots_txt"))
+        self.assertIn("Content-Security-Policy", response.headers)
+        self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
+        policy = directives(response.headers["Content-Security-Policy"])
+        self.assertEqual(policy["default-src"], ["'self'"])
+        self.assertEqual(
+            policy["script-src"], ["'self'", "https://www.googletagmanager.com"]
+        )
+        self.assertEqual(policy["style-src"], ["'self'"])
+        self.assertEqual(policy["font-src"], ["'self'"])
+        self.assertEqual(
+            policy["img-src"],
+            [
+                "'self'",
+                "https://tile.openstreetmap.org",
+                "https://*.google-analytics.com",
+                "https://*.googletagmanager.com",
+            ],
+        )
+        self.assertEqual(
+            policy["connect-src"],
+            [
+                "'self'",
+                "https://*.google-analytics.com",
+                "https://*.analytics.google.com",
+                "https://*.googletagmanager.com",
+            ],
+        )
+        self.assertEqual(policy["object-src"], ["'none'"])
+        self.assertEqual(policy["base-uri"], ["'self'"])
+        self.assertEqual(policy["form-action"], ["'self'"])
+        self.assertEqual(policy["frame-ancestors"], ["'none'"])
+
+    def test_policy_has_no_unsafe_sources_or_nonce(self) -> None:
+        header = self.client.get(reverse("robots_txt")).headers[
+            "Content-Security-Policy"
+        ]
+        self.assertNotIn("unsafe-inline", header)
+        self.assertNotIn("unsafe-eval", header)
+        self.assertNotIn("nonce-", header)
+
+    def test_policy_does_not_allow_the_whole_storage_host(self) -> None:
+        header = self.client.get(reverse("robots_txt")).headers[
+            "Content-Security-Policy"
+        ]
+        self.assertNotIn("storage.googleapis.com", header)
+
+
+@pytest.fixture(params=sorted(DEPLOYED_MODULES))
+def deployed(request: pytest.FixtureRequest) -> dict[str, Any]:
+    return load_settings(request.param)
+
+
+def test_deployed_settings_report_only_and_do_not_enforce(
+    deployed: dict[str, Any],
+) -> None:
+    assert not deployed["SECURE_CSP"]
+    report_only = deployed["SECURE_CSP_REPORT_ONLY"]
+    assert report_only
+    assert set(report_only) == set(deployed["BASE_SITE_CSP"])
+    assert report_only["frame-ancestors"] == ["'none'"]
+
+
+def test_deployed_settings_allow_only_the_media_bucket_path_for_images(
+    deployed: dict[str, Any],
+) -> None:
+    img_src = deployed["SECURE_CSP_REPORT_ONLY"]["img-src"]
+    assert img_src == [*deployed["BASE_SITE_CSP"]["img-src"], BUCKET_IMG_SOURCE]
+    assert "https://storage.googleapis.com" not in img_src
+    # Base's policy, shared by dev and test, must not gain the bucket.
+    assert BUCKET_IMG_SOURCE not in deployed["BASE_SITE_CSP"]["img-src"]
+
+
+def test_test_process_policy_has_no_bucket() -> None:
+    assert BUCKET_IMG_SOURCE not in cast(list[str], settings.SECURE_CSP["img-src"])
+    assert not settings.SECURE_CSP_REPORT_ONLY
+
+
+class AdminPolicyTests(TestCase):
+    def setUp(self) -> None:
+        user = get_user_model().objects.create_superuser(
+            username="admin", email="admin@example.com", password="password"
+        )
+        self.client.force_login(user)
+
+    def test_wagtail_admin_has_no_site_policy(self) -> None:
+        response = self.client.get(reverse("wagtailadmin_home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Content-Security-Policy", response.headers)
+        self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
+    def test_django_admin_has_no_site_policy(self) -> None:
+        response = self.client.get("/django-07S/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Content-Security-Policy", response.headers)
+
+    def test_admin_paths_come_from_the_settings(self) -> None:
+        self.assertEqual(
+            reverse("wagtailadmin_home"), f"/{settings.WAGTAIL_ADMIN_PATH}"
+        )
+        self.assertEqual(reverse("admin:index"), f"/{settings.DJANGO_ADMIN_PATH}")
+
+    @override_settings(SECURE_CSP={}, SECURE_CSP_REPORT_ONLY=settings.SITE_CSP)
+    def test_admin_has_no_report_only_policy_either(self) -> None:
+        response = self.client.get(reverse("wagtailadmin_home"))
+        self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
+
+class PreviewPolicyTests(WagtailPageTestCase):
+    def setUp(self) -> None:
+        root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome", slug="welcome")
+        root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+        self.login()
+
+    def preview(self, page: Page, data: dict[str, Any]) -> HttpResponse:
+        url = reverse("wagtailadmin_pages:preview_on_edit", args=[page.pk])
+        response = self.client.post(url, nested_form_data(data))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["is_valid"], True)
+        return cast(HttpResponse, self.client.get(url))
+
+    def assert_preview_policy(self, response: HttpResponse) -> None:
+        self.assertEqual(response.status_code, 200)
+        policy = directives(response.headers["Content-Security-Policy"])
+        self.assertEqual(policy["frame-ancestors"], ["'self'"])
+        self.assertEqual(policy["script-src"][0], "'self'")
+        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
+
+    def test_article_preview_can_be_framed_by_the_admin(self) -> None:
+        index = ArticleIndexPageFactory(title="Articles", parent=self.home)
+        article = ArticlePageFactory(title="An article", parent=index)
+        response = self.preview(
+            article,
+            {
+                "title": "An article",
+                "slug": article.slug,
+                "body": streamfield([("markdown", "Preview **body**")]),
+                "summary": streamfield([]),
+            },
+        )
+        self.assert_preview_policy(response)
+        self.assertContains(response, "<strong>body</strong>")
+
+    def test_dataset_page_preview_can_be_framed_by_the_admin(self) -> None:
+        index = DatasetIndexPageFactory(title="Datasets", parent=self.home)
+        dataset = cast(Dataset, DatasetFactory(dataset_id="pf7", name="Pf7"))
+        page = DatasetPage(title="Pf7", dataset=dataset)
+        index.add_child(instance=page)
+        response = self.preview(
+            page,
+            {
+                "title": "Pf7",
+                "slug": "pf7",
+                "dataset": dataset.pk,
+                "body": streamfield([("markdown", "Preview **body**")]),
+                "summary": streamfield([]),
+            },
+        )
+        self.assert_preview_policy(response)
+        self.assertContains(response, "<strong>body</strong>")
+
+    @override_settings(SECURE_CSP={}, SECURE_CSP_REPORT_ONLY=settings.SITE_CSP)
+    def test_report_only_preview_policy_can_be_framed_too(self) -> None:
+        response = self.preview(
+            self.home,
+            {
+                "title": "Welcome",
+                "slug": "welcome",
+                "body": streamfield([("markdown", "Preview")]),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Content-Security-Policy", response.headers)
+        policy = directives(response.headers["Content-Security-Policy-Report-Only"])
+        self.assertEqual(policy["frame-ancestors"], ["'self'"])
+
+
+class PermissionsPolicyTests(TestCase):
+    def test_pages_send_the_permissions_policy(self) -> None:
+        root = Site.objects.get(is_default_site=True).root_page
+        home = HomePage(title="Welcome", slug="welcome")
+        root.add_child(instance=home)
+        home.save_revision().publish()
+
+        for url in (home.url, reverse("search"), "/no-such-page/"):
+            with self.subTest(url=url):
+                header = self.client.get(url).headers["Permissions-Policy"]
+                features = dict(item.split("=") for item in header.split(", "))
+                self.assertEqual(features["fullscreen"], "(self)")
+                self.assertEqual(features["camera"], "()")
+                self.assertEqual(features["geolocation"], "()")
+                self.assertEqual(features["microphone"], "()")
+                self.assertEqual(features["payment"], "()")
+                disabled = {k for k, v in features.items() if v == "()"}
+                self.assertEqual(set(features) - disabled, {"fullscreen"})
+
+    def test_an_existing_header_is_kept(self) -> None:
+        def view(request: HttpRequest) -> HttpResponse:
+            return HttpResponse(headers={"Permissions-Policy": "camera=(self)"})
+
+        response = PermissionsPolicyMiddleware(view)(RequestFactory().get("/"))
+        self.assertEqual(response.headers["Permissions-Policy"], "camera=(self)")
