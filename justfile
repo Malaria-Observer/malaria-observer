@@ -36,12 +36,13 @@ djangocheck:
     uv run python manage.py check
 
 # Django deployment check against the production settings, with dummy values
-# (nothing here connects to a database or a cloud service)
+# (nothing here connects to a cloud service; a check opens the database, so it
+# is an in-memory SQLite one, which leaves no file behind)
 deploycheck:
     DJANGO_SETTINGS_MODULE=malaria_observer.settings.production \
     SECRET_KEY=dummy-deploy-check-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz \
     ALLOWED_HOSTS=malaria.observer \
-    DATABASE_URL=sqlite:///dummy.db \
+    DATABASE_URL=sqlite://:memory: \
     GS_BUCKET_NAME=dummy \
     GS_PROJECT_ID=dummy \
     SENTRY_DSN= \
