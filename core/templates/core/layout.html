@@ -10,10 +10,7 @@
     {% load static %}
     <script src="{% static 'js/theme-init.js' %}"></script>
 
-    {% if GOOGLE_ANALYTICS_ID %}
-    <script src="{% static 'js/analytics.js' %}" data-ga-id="{{ GOOGLE_ANALYTICS_ID }}"></script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ GOOGLE_ANALYTICS_ID }}"></script>
-    {% endif %}
+    <script defer src="{% static 'js/remove-old-analytics.js' %}"></script>
 
     <link rel="stylesheet" href="{% static 'dist/css/site.css' %}">
     {# Alpine's CSP build; the components must be registered before it starts. #}
@@ -88,36 +85,9 @@
         </div>
     </footer>
 
-    {% if GOOGLE_ANALYTICS_ID %}
-    <div
-        x-data="cookieConsent"
-        x-show="show"
-        x-cloak
-        class="bg-white dark:bg-surface-dark border-t border-border dark:border-border-dark px-4 py-4"
-    >
-        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <p class="text-sm text-gray-500 dark:text-gray-400 max-w-2xl">
-                We use Google Analytics to understand how visitors use this site. We only do this with your consent.
-                <a href="{% privacy_page_url %}" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Our privacy policy.</a>
-            </p>
-            <div class="flex gap-3 shrink-0">
-                <button
-                    @click="decline"
-                    class="inline-flex items-center gap-2 text-sm border border-border dark:border-border-dark text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded hover:bg-surface-alt dark:hover:bg-surface-dark-alt"
-                >
-                    {% include "core/includes/icons/x.html" %}
-                    Decline
-                </button>
-                <button
-                    @click="accept"
-                    class="inline-flex items-center gap-2 text-sm bg-blood text-white px-3 py-1.5 rounded hover:bg-blood-hover"
-                >
-                    {% include "core/includes/icons/check.html" %}
-                    Accept
-                </button>
-            </div>
-        </div>
-    </div>
+    {# Cloudflare Web Analytics (no cookies, so no consent banner). The token is validated in settings; it is empty in dev and test, in the admin and in previews. #}
+    {% if CLOUDFLARE_WEB_ANALYTICS_TOKEN %}
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ CLOUDFLARE_WEB_ANALYTICS_TOKEN }}"}'></script>
     {% endif %}
 </body>
 </html>

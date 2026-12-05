@@ -10,11 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import re
 from pathlib import Path
 from typing import Any
 
 import django_stubs_ext
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -96,7 +98,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "core.context_processors.google_analytics",
+                "core.context_processors.cloudflare_web_analytics",
                 "core.context_processors.app_version",
             ],
         },
@@ -119,7 +121,17 @@ ENVIRONMENT = env("ENVIRONMENT", default="dev")
 # deploy workflows (scripts/app-version.sh) when they deploy to Cloud Run, not
 # baked into the image. Empty (and hidden) in local development.
 APP_VERSION = env("APP_VERSION", default="")
-GOOGLE_ANALYTICS_ID = env("GOOGLE_ANALYTICS_ID", default="")
+# Site token for the Cloudflare Web Analytics beacon. It appears in every page,
+# so it isn't a secret. It is still checked here, so that only a plain
+# alphanumeric value can reach the attribute it is written into. Empty (the
+# default) means no beacon is rendered.
+CLOUDFLARE_WEB_ANALYTICS_TOKEN = env("CLOUDFLARE_WEB_ANALYTICS_TOKEN", default="")
+if CLOUDFLARE_WEB_ANALYTICS_TOKEN and not re.fullmatch(
+    r"[A-Za-z0-9]{16,64}", CLOUDFLARE_WEB_ANALYTICS_TOKEN
+):
+    raise ImproperlyConfigured(
+        "CLOUDFLARE_WEB_ANALYTICS_TOKEN must be 16 to 64 letters and digits."
+    )
 SECRET_KEY = env("SECRET_KEY")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
@@ -136,27 +148,18 @@ WAGTAIL_ADMIN_PATH = "wagtail-07S/"
 ADMIN_PATH_PREFIXES = (DJANGO_ADMIN_PATH, WAGTAIL_ADMIN_PATH)
 
 # Content Security Policy. No 'unsafe-inline', 'unsafe-eval' or nonces: all
-# scripts and styles are static files. Google Analytics is the only script
-# host; OpenStreetMap supplies the map tiles. Dev and test enforce this as it
-# is; staging and production add their media bucket to img-src and report only
-# (see their settings modules). frame-ancestors matches X_FRAME_OPTIONS.
+# scripts and styles are static files. The Cloudflare Web Analytics beacon is
+# the only script host; OpenStreetMap supplies the map tiles. Dev and test
+# enforce this as it is; staging and production add their media bucket to
+# img-src and report only (see their settings modules). frame-ancestors
+# matches X_FRAME_OPTIONS.
 SITE_CSP = {
     "default-src": [CSP.SELF],
-    "script-src": [CSP.SELF, "https://www.googletagmanager.com"],
+    "script-src": [CSP.SELF, "https://static.cloudflareinsights.com"],
     "style-src": [CSP.SELF],
     "font-src": [CSP.SELF],
-    "img-src": [
-        CSP.SELF,
-        "https://tile.openstreetmap.org",
-        "https://*.google-analytics.com",
-        "https://*.googletagmanager.com",
-    ],
-    "connect-src": [
-        CSP.SELF,
-        "https://*.google-analytics.com",
-        "https://*.analytics.google.com",
-        "https://*.googletagmanager.com",
-    ],
+    "img-src": [CSP.SELF, "https://tile.openstreetmap.org"],
+    "connect-src": [CSP.SELF, "https://cloudflareinsights.com"],
     "object-src": [CSP.NONE],
     "base-uri": [CSP.SELF],
     "form-action": [CSP.SELF],

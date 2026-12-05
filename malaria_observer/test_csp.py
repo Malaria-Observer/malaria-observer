@@ -43,27 +43,15 @@ class EnforcedPolicyTests(TestCase):
         policy = directives(response.headers["Content-Security-Policy"])
         self.assertEqual(policy["default-src"], ["'self'"])
         self.assertEqual(
-            policy["script-src"], ["'self'", "https://www.googletagmanager.com"]
+            policy["script-src"], ["'self'", "https://static.cloudflareinsights.com"]
         )
         self.assertEqual(policy["style-src"], ["'self'"])
         self.assertEqual(policy["font-src"], ["'self'"])
         self.assertEqual(
-            policy["img-src"],
-            [
-                "'self'",
-                "https://tile.openstreetmap.org",
-                "https://*.google-analytics.com",
-                "https://*.googletagmanager.com",
-            ],
+            policy["img-src"], ["'self'", "https://tile.openstreetmap.org"]
         )
         self.assertEqual(
-            policy["connect-src"],
-            [
-                "'self'",
-                "https://*.google-analytics.com",
-                "https://*.analytics.google.com",
-                "https://*.googletagmanager.com",
-            ],
+            policy["connect-src"], ["'self'", "https://cloudflareinsights.com"]
         )
         self.assertEqual(policy["object-src"], ["'none'"])
         self.assertEqual(policy["base-uri"], ["'self'"])
@@ -83,6 +71,13 @@ class EnforcedPolicyTests(TestCase):
             "Content-Security-Policy"
         ]
         self.assertNotIn("storage.googleapis.com", header)
+
+    def test_policy_has_no_google_host(self) -> None:
+        header = self.client.get(reverse("robots_txt")).headers[
+            "Content-Security-Policy"
+        ]
+        self.assertNotIn("google", header)
+        self.assertNotIn("gstatic", header)
 
 
 @pytest.fixture(params=sorted(DEPLOYED_MODULES))
@@ -110,6 +105,25 @@ def test_deployed_settings_allow_only_the_media_bucket_path_for_images(
     assert BUCKET_IMG_SOURCE not in deployed["BASE_SITE_CSP"]["img-src"]
 
 
+def test_deployed_settings_allow_the_analytics_beacon_and_no_other_google_host(
+    deployed: dict[str, Any],
+) -> None:
+    report_only = deployed["SECURE_CSP_REPORT_ONLY"]
+    assert report_only["script-src"] == [
+        "'self'",
+        "https://static.cloudflareinsights.com",
+    ]
+    assert report_only["connect-src"] == ["'self'", "https://cloudflareinsights.com"]
+    # The only Google source is the media bucket path, in img-src.
+    google_sources = [
+        source
+        for sources in report_only.values()
+        for source in sources
+        if "google" in source or "gstatic" in source
+    ]
+    assert google_sources == [BUCKET_IMG_SOURCE]
+
+
 def test_test_process_policy_has_no_bucket() -> None:
     assert BUCKET_IMG_SOURCE not in cast(list[str], settings.SECURE_CSP["img-src"])
     assert not settings.SECURE_CSP_REPORT_ONLY
@@ -127,6 +141,16 @@ class AdminPolicyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("Content-Security-Policy", response.headers)
         self.assertNotIn("Content-Security-Policy-Report-Only", response.headers)
+
+    @override_settings(
+        CLOUDFLARE_WEB_ANALYTICS_TOKEN="0123456789abcdef0123456789abcdef"
+    )
+    def test_admin_pages_have_no_analytics_beacon(self) -> None:
+        for url in (reverse("wagtailadmin_home"), "/django-07S/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, "cloudflareinsights")
 
     def test_django_admin_has_no_site_policy(self) -> None:
         response = self.client.get("/django-07S/")
@@ -199,6 +223,22 @@ class PreviewPolicyTests(WagtailPageTestCase):
         )
         self.assert_preview_policy(response)
         self.assertContains(response, "<strong>body</strong>")
+
+    @override_settings(
+        CLOUDFLARE_WEB_ANALYTICS_TOKEN="0123456789abcdef0123456789abcdef"
+    )
+    def test_preview_has_no_analytics_beacon(self) -> None:
+        # The same page, viewed normally, does have the beacon.
+        self.assertContains(self.client.get(self.home.url), "cloudflareinsights")
+        response = self.preview(
+            self.home,
+            {
+                "title": "Welcome",
+                "slug": "welcome",
+                "body": streamfield([("markdown", "Preview")]),
+            },
+        )
+        self.assertNotContains(response, "cloudflareinsights")
 
     @override_settings(SECURE_CSP={}, SECURE_CSP_REPORT_ONLY=settings.SITE_CSP)
     def test_report_only_preview_policy_can_be_framed_too(self) -> None:

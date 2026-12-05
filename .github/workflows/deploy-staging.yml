@@ -78,7 +78,22 @@ jobs:
             --wait
 
       - name: Deploy to Cloud Run staging service
+        env:
+          CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN_STAGING }}
         run: |
+          ENV_VARS="^@^DJANGO_SETTINGS_MODULE=malaria_observer.settings.staging@GS_BUCKET_NAME=malaria-observer-staging-media@GS_PROJECT_ID=malaria-observer@ALLOWED_HOSTS=staging.malaria.observer@CSRF_TRUSTED_ORIGINS=https://staging.malaria.observer@ENVIRONMENT=staging@APP_VERSION=$APP_VERSION"
+          # The Cloudflare Web Analytics token is optional: with no value, deploy
+          # without it (the site then renders no beacon). A value that the app
+          # would refuse at startup is stopped here, before it can be split into
+          # extra variables by the "@" separator.
+          if [ -n "$CF_WEB_ANALYTICS_TOKEN" ]; then
+            if ! printf '%s' "$CF_WEB_ANALYTICS_TOKEN" | grep -Eq '^[A-Za-z0-9]{16,64}$'; then
+              echo "CF_WEB_ANALYTICS_TOKEN_STAGING must be 16 to 64 letters and digits." >&2
+              exit 1
+            fi
+            ENV_VARS="$ENV_VARS@CLOUDFLARE_WEB_ANALYTICS_TOKEN=$CF_WEB_ANALYTICS_TOKEN"
+          fi
+
           gcloud run deploy malaria-observer-staging \
             --region=${{ env.REGION }} \
             --project=${{ env.PROJECT_ID }} \
@@ -91,5 +106,5 @@ jobs:
             --min-instances=0 \
             --max-instances=10 \
             --service-account=staging-cloud-run-sa@malaria-observer.iam.gserviceaccount.com \
-            --set-env-vars="^@^DJANGO_SETTINGS_MODULE=malaria_observer.settings.staging@GS_BUCKET_NAME=malaria-observer-staging-media@GS_PROJECT_ID=malaria-observer@ALLOWED_HOSTS=staging.malaria.observer@CSRF_TRUSTED_ORIGINS=https://staging.malaria.observer@ENVIRONMENT=staging@GOOGLE_ANALYTICS_ID=G-SDJP6DWCR2@APP_VERSION=$APP_VERSION" \
+            --set-env-vars="$ENV_VARS" \
             --set-secrets="DATABASE_URL=staging-database-url:latest,SECRET_KEY=staging-secret-key:latest,SENTRY_DSN=staging-sentry-dsn:latest,ORIGIN_SECRET=staging-origin-secret:latest"
