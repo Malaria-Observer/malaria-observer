@@ -33,6 +33,7 @@ module = importlib.import_module(sys.argv[1])
 base = importlib.import_module("malaria_observer.settings.base")
 
 names = [
+    "CLOUDFLARE_WEB_ANALYTICS_TOKEN",
     "CSRF_COOKIE_SECURE",
     "DEBUG",
     "REQUIRE_ORIGIN_SECRET",
@@ -57,7 +58,9 @@ print(json.dumps(values))
 """
 
 
-def load_settings(module: str) -> dict[str, Any]:
+def run_settings_script(
+    module: str, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     env = {
         **os.environ,
         "SECRET_KEY": "dummy-settings-test-secret-key",
@@ -65,15 +68,23 @@ def load_settings(module: str) -> dict[str, Any]:
         "GS_BUCKET_NAME": "dummy-bucket",
         "GS_PROJECT_ID": "dummy-project",
         "SENTRY_DSN": "",
+        "CLOUDFLARE_WEB_ANALYTICS_TOKEN": "",
+        **(extra_env or {}),
     }
-    result = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-c", SCRIPT, module],
         cwd=BASE_DIR,
         env=env,
-        check=True,
         capture_output=True,
         text=True,
     )
+
+
+def load_settings(
+    module: str, extra_env: dict[str, str] | None = None
+) -> dict[str, Any]:
+    result = run_settings_script(module, extra_env)
+    result.check_returncode()
     values: dict[str, Any] = json.loads(result.stdout)
     return values
 
@@ -162,6 +173,48 @@ def test_importing_deployed_settings_leaves_base_storages_alone(
     assert base_storages["default"] == {
         "BACKEND": "django.core.files.storage.FileSystemStorage"
     }
+
+
+VALID_TOKENS = ["0123456789abcdef", "A" * 64, "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7"]
+INVALID_TOKENS = [
+    "short",
+    "a" * 15,
+    "a" * 65,
+    'abcdef0123456789"',
+    "abcdef0123456789<",
+    "abcdef0123456789@x",
+    "abcdef0123456789 ",
+    "abcdef0123456789\n",
+    "abcdef-0123456789",
+    "abcdef0123456789'}</script>",
+]
+
+
+def test_analytics_token_is_empty_by_default(
+    deployed: tuple[str, dict[str, Any]],
+) -> None:
+    _, values = deployed
+    assert values["CLOUDFLARE_WEB_ANALYTICS_TOKEN"] == ""
+
+
+@pytest.mark.parametrize("token", VALID_TOKENS)
+def test_valid_analytics_token_is_accepted(
+    deployed: tuple[str, dict[str, Any]], token: str
+) -> None:
+    module, _ = deployed
+    values = load_settings(module, {"CLOUDFLARE_WEB_ANALYTICS_TOKEN": token})
+    assert values["CLOUDFLARE_WEB_ANALYTICS_TOKEN"] == token
+
+
+@pytest.mark.parametrize("token", INVALID_TOKENS)
+def test_invalid_analytics_token_stops_startup(
+    deployed: tuple[str, dict[str, Any]], token: str
+) -> None:
+    module, _ = deployed
+    result = run_settings_script(module, {"CLOUDFLARE_WEB_ANALYTICS_TOKEN": token})
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr
+    assert "CLOUDFLARE_WEB_ANALYTICS_TOKEN" in result.stderr
 
 
 def test_base_settings_work_for_plain_http_development() -> None:

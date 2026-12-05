@@ -37,23 +37,4 @@ document.addEventListener("alpine:init", function () {
             },
         };
     });
-
-    // The analytics consent banner. analytics.js defines window.gtag when
-    // analytics is switched on.
-    Alpine.data("cookieConsent", function () {
-        return {
-            show: !localStorage.getItem("cookie_consent"),
-            accept() {
-                localStorage.setItem("cookie_consent", "accepted");
-                if (window.gtag) {
-                    window.gtag("consent", "update", { analytics_storage: "granted" });
-                }
-                this.show = false;
-            },
-            decline() {
-                localStorage.setItem("cookie_consent", "declined");
-                this.show = false;
-            },
-        };
-    });
 });

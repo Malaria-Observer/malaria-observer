@@ -48,7 +48,10 @@ them.
   (only the latin and latin-ext subsets, and the weights the site uses),
   under the SIL Open Font License 1.1. The licence files are in
   `static/dist/fonts/`.
-- **Not self-hosted:** the map tiles (OpenStreetMap) and Google Analytics.
+- **Not self-hosted:** the map tiles (OpenStreetMap) and the Cloudflare Web
+  Analytics beacon, which is only rendered when `CLOUDFLARE_WEB_ANALYTICS_TOKEN`
+  is set (the deploy workflows read it from the repository variables
+  `CF_WEB_ANALYTICS_TOKEN_STAGING` and `CF_WEB_ANALYTICS_TOKEN_PRODUCTION`).
 
 ## Daily development
 
