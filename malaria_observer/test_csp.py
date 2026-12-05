@@ -1,7 +1,7 @@
 """Tests for the Content Security Policy and the Permissions-Policy.
 
-Dev and test settings enforce the policy; staging and production only report
-(their modules are loaded in subprocesses, see test_settings.py).
+Every environment enforces the policy. The staging and production modules are
+loaded in subprocesses (see test_settings.py).
 """
 
 from typing import Any, cast
@@ -85,20 +85,32 @@ def deployed(request: pytest.FixtureRequest) -> dict[str, Any]:
     return load_settings(request.param)
 
 
-def test_deployed_settings_report_only_and_do_not_enforce(
+def test_deployed_settings_enforce_the_policy_and_do_not_only_report(
     deployed: dict[str, Any],
 ) -> None:
-    assert not deployed["SECURE_CSP"]
-    report_only = deployed["SECURE_CSP_REPORT_ONLY"]
-    assert report_only
-    assert set(report_only) == set(deployed["BASE_SITE_CSP"])
-    assert report_only["frame-ancestors"] == ["'none'"]
+    policy = deployed["SECURE_CSP"]
+    assert policy
+    assert not deployed["SECURE_CSP_REPORT_ONLY"]
+    assert set(policy) == set(deployed["BASE_SITE_CSP"])
+    assert policy["frame-ancestors"] == ["'none'"]
+
+
+def test_deployed_policy_differs_from_base_only_in_img_src(
+    deployed: dict[str, Any],
+) -> None:
+    # Base's policy is the one the enforced-policy tests above check in detail
+    # (no unsafe sources, no nonces), so the deployed one inherits those checks.
+    base = deployed["BASE_SITE_CSP"]
+    policy = deployed["SECURE_CSP"]
+    for directive, sources in base.items():
+        if directive != "img-src":
+            assert policy[directive] == sources, directive
 
 
 def test_deployed_settings_allow_only_the_media_bucket_path_for_images(
     deployed: dict[str, Any],
 ) -> None:
-    img_src = deployed["SECURE_CSP_REPORT_ONLY"]["img-src"]
+    img_src = deployed["SECURE_CSP"]["img-src"]
     assert img_src == [*deployed["BASE_SITE_CSP"]["img-src"], BUCKET_IMG_SOURCE]
     assert "https://storage.googleapis.com" not in img_src
     # Base's policy, shared by dev and test, must not gain the bucket.
@@ -108,16 +120,16 @@ def test_deployed_settings_allow_only_the_media_bucket_path_for_images(
 def test_deployed_settings_allow_the_analytics_beacon_and_no_other_google_host(
     deployed: dict[str, Any],
 ) -> None:
-    report_only = deployed["SECURE_CSP_REPORT_ONLY"]
-    assert report_only["script-src"] == [
+    policy = deployed["SECURE_CSP"]
+    assert policy["script-src"] == [
         "'self'",
         "https://static.cloudflareinsights.com",
     ]
-    assert report_only["connect-src"] == ["'self'", "https://cloudflareinsights.com"]
+    assert policy["connect-src"] == ["'self'", "https://cloudflareinsights.com"]
     # The only Google source is the media bucket path, in img-src.
     google_sources = [
         source
-        for sources in report_only.values()
+        for sources in policy.values()
         for source in sources
         if "google" in source or "gstatic" in source
     ]
