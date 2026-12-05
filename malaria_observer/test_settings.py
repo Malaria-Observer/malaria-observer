@@ -58,8 +58,31 @@ print(json.dumps(values))
 """
 
 
+# Imports the settings module named in argv[1], which starts Sentry when
+# SENTRY_DSN is set, and prints what the Sentry client was started with.
+SENTRY_SCRIPT = """
+import importlib
+import json
+import sys
+
+import sentry_sdk
+
+importlib.import_module(sys.argv[1])
+client = sentry_sdk.get_client()
+print(
+    json.dumps(
+        {
+            "active": client.is_active(),
+            "environment": client.options["environment"],
+            "integrations": sorted(client.integrations),
+        }
+    )
+)
+"""
+
+
 def run_settings_script(
-    module: str, extra_env: dict[str, str] | None = None
+    module: str, extra_env: dict[str, str] | None = None, script: str = SCRIPT
 ) -> subprocess.CompletedProcess[str]:
     env = {
         **os.environ,
@@ -72,7 +95,7 @@ def run_settings_script(
         **(extra_env or {}),
     }
     return subprocess.run(
-        [sys.executable, "-c", SCRIPT, module],
+        [sys.executable, "-c", script, module],
         cwd=BASE_DIR,
         env=env,
         capture_output=True,
@@ -100,6 +123,28 @@ def test_deployed_settings_require_the_origin_secret(
     _, values = deployed
     assert values["DEBUG"] is False
     assert values["REQUIRE_ORIGIN_SECRET"] is True
+
+
+@pytest.mark.parametrize("module", sorted(DEPLOYED_MODULES))
+def test_deployed_settings_start_sentry_when_a_dsn_is_set(module: str) -> None:
+    # The other tests load these modules with SENTRY_DSN empty, so Sentry's
+    # options are only checked here: an option the installed sentry-sdk doesn't
+    # accept makes the import fail.
+    result = run_settings_script(
+        module,
+        {
+            "SENTRY_DSN": "https://public@sentry.example.invalid/1",
+            "ENVIRONMENT": "settings-test",
+            # The SDK prints setup hints when it thinks a coding agent is running.
+            "SENTRY_AGENT_HINTS": "0",
+        },
+        script=SENTRY_SCRIPT,
+    )
+    assert result.returncode == 0, result.stderr
+    values = json.loads(result.stdout)
+    assert values["active"] is True
+    assert values["environment"] == "settings-test"
+    assert {"django", "logging"} <= set(values["integrations"])
 
 
 def test_deployed_settings_use_the_environments_own_admin_base_url(

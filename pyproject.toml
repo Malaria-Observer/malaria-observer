@@ -11,7 +11,7 @@ dependencies = [
     "markdown>=3.11.4",
     "nh3>=0.3.8",
     "psycopg[binary]>=3.3.9",
-    "sentry-sdk>=2.71.0",
+    "sentry-sdk>=3.0.2",
     "wagtail>=8.1",
     "whitenoise>=6.6.0",
 ]
