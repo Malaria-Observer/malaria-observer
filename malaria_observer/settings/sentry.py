@@ -39,6 +39,11 @@ def init_sentry(dsn: str, environment: str) -> None:
             # No per-request session counts (release health, unused: no release
             # is set), so Sentry hears from the site only when there is an error.
             auto_session_tracking=False,
+            # As in 2.x: a log message without an exception is sent without the
+            # current stack, which 3.x attaches by default. That stack holds the
+            # WSGI frames' environ (every request header), and makes Sentry group
+            # messages by where they were logged rather than by their text.
+            attach_stacktrace=False,
             data_collection={
                 "user_info": False,
                 "http_bodies": [],

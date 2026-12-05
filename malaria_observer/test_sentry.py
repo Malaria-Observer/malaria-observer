@@ -6,6 +6,7 @@ sends requests through Django's WSGI handler: Sentry reads request headers in
 its WSGI wrapper, which Django's test client skips.
 """
 
+import logging
 from collections.abc import Iterator
 from typing import Any
 from wsgiref.util import setup_testing_defaults
@@ -32,7 +33,12 @@ def failing_view(request: HttpRequest) -> HttpResponse:
     raise RuntimeError("Sentry test error")
 
 
-urlpatterns = [path("fail/", failing_view)]
+def logging_view(request: HttpRequest) -> HttpResponse:
+    logging.getLogger(__name__).error("Sentry test message")
+    return HttpResponse("ok")
+
+
+urlpatterns = [path("fail/", failing_view), path("log/", logging_view)]
 
 
 class MemoryTransport(Transport):
@@ -170,6 +176,22 @@ def test_error_log_record_is_reported_as_in_sentry_sdk_2(
     assert len(events) == 1
     event = events[0]
     assert event["logger"] == "django.security.DisallowedHost"
+    assert_request_headers_filtered(event)
+    assert_nothing_private_sent(envelopes)
+
+
+def test_error_message_is_reported_without_a_stack_trace(
+    envelopes: list[Envelope],
+) -> None:
+    assert wsgi_get("/log/").startswith("200")
+
+    events = sent_events(envelopes)
+    assert len(events) == 1
+    event = events[0]
+    assert event["logger"] == __name__
+    assert "threads" not in event
+    assert "stacktrace" not in event
+    assert "exception" not in event
     assert_request_headers_filtered(event)
     assert_nothing_private_sent(envelopes)
 
