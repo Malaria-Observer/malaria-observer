@@ -587,6 +587,24 @@ class ExplorerGeoViewTests(TestCase):
         self.dataset = cast(Dataset, DatasetFactory(dataset_id="pf7", name="Pf7"))
         self.url = reverse("explorer_geo")
 
+    def img_src(self, url):
+        header = self.client.get(url, {"set": "pf7"}).headers["Content-Security-Policy"]
+        for directive in header.split(";"):
+            name, *sources = directive.split()
+            if name == "img-src":
+                return sources
+        self.fail("no img-src directive")
+
+    def test_map_page_allows_data_images_for_leaflets_tile_cancelling(self):
+        self.assertEqual(
+            self.img_src(self.url),
+            ["'self'", "https://tile.openstreetmap.org", "data:"],
+        )
+
+    def test_other_pages_still_allow_no_data_images(self):
+        self.assertNotIn("data:", self.img_src(reverse("explorer_table")))
+        self.assertNotIn("data:", self.img_src(reverse("robots_txt")))
+
     def test_aggregates_by_country_with_counts(self):
         SampleRecordFactory.create_batch(
             3,

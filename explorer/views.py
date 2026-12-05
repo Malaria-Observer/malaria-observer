@@ -1,3 +1,6 @@
+from typing import cast
+
+from django.conf import settings
 from django.db.models import Count, Q
 from django.http import HttpRequest, QueryDict
 from django.shortcuts import get_object_or_404
@@ -27,6 +30,28 @@ class NoIndexMixin:
     def render_to_response(self, context, **response_kwargs):
         response = super().render_to_response(context, **response_kwargs)  # type: ignore[misc]
         response["X-Robots-Tag"] = NOINDEX_NOFOLLOW
+        return response
+
+
+class MapImagePolicyMixin:
+    """Allow data: images on the map page, and nowhere else.
+
+    When the map zooms, Leaflet stops the tile downloads it no longer needs by
+    pointing those tiles at a 1x1 data: GIF (TileLayer._abortLoading and
+    _removeTile in Leaflet 1.9). The site policy allows no data: images, so
+    the browser would block each one and log an error. Images can't run
+    scripts, and only this page's img-src is widened.
+    """
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)  # type: ignore[misc]
+        for attr, config in (
+            ("_csp_config", settings.SECURE_CSP),
+            ("_csp_ro_config", settings.SECURE_CSP_REPORT_ONLY),
+        ):
+            if config:
+                img_src = cast(list[str], config.get("img-src", []))
+                setattr(response, attr, {**config, "img-src": [*img_src, "data:"]})
         return response
 
 
@@ -171,7 +196,9 @@ class ExplorerTableView(NoIndexMixin, DatasetFilteredMixin, ListView):
         return context
 
 
-class ExplorerGeoView(NoIndexMixin, DatasetFilteredMixin, ListView):
+class ExplorerGeoView(
+    MapImagePolicyMixin, NoIndexMixin, DatasetFilteredMixin, ListView
+):
     """Aggregates filtered samples into one point per unique location
     (at the chosen coordinate level), with a sample count per point --
     plotting one marker per sample would be impractical at dataset
