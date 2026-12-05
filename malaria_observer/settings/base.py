@@ -149,10 +149,10 @@ ADMIN_PATH_PREFIXES = (DJANGO_ADMIN_PATH, WAGTAIL_ADMIN_PATH)
 
 # Content Security Policy. No 'unsafe-inline', 'unsafe-eval' or nonces: all
 # scripts and styles are static files. The Cloudflare Web Analytics beacon is
-# the only script host; OpenStreetMap supplies the map tiles. Dev and test
-# enforce this as it is; staging and production add their media bucket to
-# img-src and report only (see their settings modules). frame-ancestors
-# matches X_FRAME_OPTIONS.
+# the only script host; OpenStreetMap supplies the map tiles. Every
+# environment enforces it: dev and test as it is, staging and production with
+# their media bucket added to img-src (see their settings modules).
+# frame-ancestors matches X_FRAME_OPTIONS.
 SITE_CSP = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF, "https://static.cloudflareinsights.com"],

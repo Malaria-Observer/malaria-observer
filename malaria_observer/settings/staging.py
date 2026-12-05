@@ -53,12 +53,11 @@ MEDIA_URL = f"https://storage.googleapis.com/{env('GS_BUCKET_NAME')}/media/"
 
 GS_FILE_OVERWRITE = False
 
-# Report only, with no reporting endpoint: violations show in the browser
-# console, and a later change will enforce the policy. Images from the media
-# bucket are allowed by path (a source ending in "/" matches only that prefix),
-# not by the whole storage.googleapis.com host. This is a new dict, so base's
+# The site policy, enforced, plus the media bucket. Images from the bucket are
+# allowed by path (a source ending in "/" matches only that prefix), not by
+# the whole storage.googleapis.com host. This is a new dict, so base's
 # SITE_CSP isn't changed.
-SECURE_CSP_REPORT_ONLY = {
+SECURE_CSP = {
     **SITE_CSP,
     "img-src": [
         *SITE_CSP["img-src"],
