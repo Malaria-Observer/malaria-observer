@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 env:
   DATABASE_URL: postgres://myproject:myproject@localhost:5432/myproject
   DJANGO_SETTINGS_MODULE: malaria_observer.settings.test
