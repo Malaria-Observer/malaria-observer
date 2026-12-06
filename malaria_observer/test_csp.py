@@ -16,7 +16,11 @@ from wagtail.models import Page, Site
 from wagtail.test.utils import WagtailPageTestCase
 from wagtail.test.utils.form_data import nested_form_data, streamfield
 
-from articles.factories import ArticleIndexPageFactory, ArticlePageFactory
+from articles.factories import (
+    ArticleIndexPageFactory,
+    ArticlePageFactory,
+    PersonFactory,
+)
 from datasets.factories import DatasetFactory, DatasetIndexPageFactory
 from datasets.models import Dataset, DatasetPage
 from home.models import HomePage
@@ -206,6 +210,7 @@ class PreviewPolicyTests(WagtailPageTestCase):
     def test_article_preview_can_be_framed_by_the_admin(self) -> None:
         index = ArticleIndexPageFactory(title="Articles", parent=self.home)
         article = ArticlePageFactory(title="An article", parent=index)
+        person = PersonFactory(name="Pia Preview")
         response = self.preview(
             article,
             {
@@ -213,10 +218,22 @@ class PreviewPolicyTests(WagtailPageTestCase):
                 "slug": article.slug,
                 "body": streamfield([("markdown", "Preview **body**")]),
                 "summary": streamfield([]),
+                "ai_involvement": "none",
+                # One credit that isn't saved yet: the preview must show it.
+                "credits-TOTAL_FORMS": "1",
+                "credits-INITIAL_FORMS": "0",
+                "credits-MIN_NUM_FORMS": "0",
+                "credits-MAX_NUM_FORMS": "1000",
+                "credits-0-id": "",
+                "credits-0-ORDER": "1",
+                "credits-0-DELETE": "",
+                "credits-0-person": str(person.pk),  # type: ignore[attr-defined]
+                "credits-0-role": "author",
             },
         )
         self.assert_preview_policy(response)
         self.assertContains(response, "<strong>body</strong>")
+        self.assertContains(response, "Pia Preview")
 
     def test_dataset_page_preview_can_be_framed_by_the_admin(self) -> None:
         index = DatasetIndexPageFactory(title="Datasets", parent=self.home)

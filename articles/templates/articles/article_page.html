@@ -1,4 +1,9 @@
 {% extends "core/base_page.html" %}
+
+{% block page_meta %}
+{% include "articles/includes/article_meta.html" %}
+{% endblock %}
+
 {% block content %}
 {% if page.related_datasets.exists %}
 <div class="mt-6">
@@ -20,4 +25,5 @@
     </div>
 </div>
 {% endif %}
+<p class="mt-8 text-sm text-gray-500 dark:text-gray-400">Spotted an error? <a href="{{ page.error_report_mailto }}" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">Email us</a>.</p>
 {% endblock %}

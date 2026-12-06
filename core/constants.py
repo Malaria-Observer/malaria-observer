@@ -6,6 +6,9 @@ Shared constant choices used across apps.
 # crawlers shouldn't index or follow (the explorer and search results).
 NOINDEX_NOFOLLOW = "noindex, nofollow"
 
+# The public address readers write to about an article (reviews and errors).
+CONTACT_EMAIL = "contact@malaria.observer"
+
 # Known licences for imported datasets. Not exhaustive -- "Other"
 # is available for anything not yet listed, so this never blocks adding
 # a new dataset while its licence is confirmed. Add entries here as new
