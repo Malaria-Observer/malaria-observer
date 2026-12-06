@@ -148,9 +148,13 @@ class ArticlePage(BasePage):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("ai_involvement", widget=RadioSelect),
-                FieldPanel("ai_tool"),
-                FieldPanel("ai_note"),
+                # Headings spelled out: Django's labels from the field names
+                # would read "Ai tool".
+                FieldPanel(
+                    "ai_involvement", widget=RadioSelect, heading="AI involvement"
+                ),
+                FieldPanel("ai_tool", heading="AI tool"),
+                FieldPanel("ai_note", heading="AI note"),
             ],
             heading="AI involvement",
         ),

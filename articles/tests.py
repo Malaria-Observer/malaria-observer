@@ -5,6 +5,7 @@ from typing import cast
 
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.urls import reverse
 from wagtail.models import Page, Site
 from wagtail.rich_text import RichText
 from wagtail.test.utils import WagtailPageTestCase
@@ -528,3 +529,17 @@ class MigrationDefaultsTests(TestCase):
         self.assertEqual(fields["ai_involvement"].default, AI.NONE)
         for name in ("ai_tool", "ai_note", "published_date", "updated_date"):
             self.assertTrue(ArticlePage._meta.get_field(name).blank)
+
+
+class ArticleAdminLabelTests(ArticleCreditTestCase):
+    def test_ai_fields_are_labelled_with_ai_in_capitals(self):
+        article = self.make_article()
+        self.login()
+        response = self.client.get(
+            reverse("wagtailadmin_pages:edit", args=[article.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        for label in ("AI involvement", "AI tool", "AI note"):
+            self.assertContains(response, label)
+        for label in ("Ai involvement", "Ai tool", "Ai note"):
+            self.assertNotContains(response, label)
