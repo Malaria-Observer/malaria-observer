@@ -1,5 +1,7 @@
 from typing import cast
 
+from django.conf import settings
+from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from wagtail.models import Site
@@ -87,6 +89,86 @@ class NavigationTests(TestCase):
     def test_footer_shows_copyright(self):
         response = self.client.get(self.home.url)
         self.assertContains(response, "Malaria Observer")
+
+    def test_header_links_to_search_in_the_row_and_the_phone_menu(self):
+        html = self.client.get(self.home.url).content.decode()
+        header = html[html.index("<nav") : html.index("</nav>")]
+        self.assertEqual(header.count('href="/search/"'), 2)
+        # The footer keeps its own link.
+        self.assertIn('href="/search/"', html[html.index("<footer") :])
+
+
+class PageTitleTests(TestCase):
+    def setUp(self):
+        self.root = Site.objects.get(is_default_site=True).root_page
+        self.home = HomePage(title="Welcome")
+        self.root.add_child(instance=self.home)
+        self.home.save_revision().publish()
+
+    def test_a_normal_page_title_ends_with_the_site_name(self):
+        contact = ContactPage(title="Contact")
+        self.home.add_child(instance=contact)
+        contact.save_revision().publish()
+
+        response = self.client.get(contact.url)
+        self.assertContains(response, "<title>Contact | Malaria Observer</title>")
+
+    def test_the_seo_title_replaces_the_page_title(self):
+        contact = ContactPage(title="Contact", seo_title="Get in touch")
+        self.home.add_child(instance=contact)
+        contact.save_revision().publish()
+
+        response = self.client.get(contact.url)
+        self.assertContains(response, "<title>Get in touch | Malaria Observer</title>")
+
+    def test_the_home_page_title_is_just_the_site_name(self):
+        response = self.client.get(self.home.url)
+        self.assertContains(response, "<title>Malaria Observer</title>")
+
+
+class NotFoundPageTests(TestCase):
+    def setUp(self):
+        root = Site.objects.get(is_default_site=True).root_page
+        home = HomePage(title="Welcome")
+        root.add_child(instance=home)
+        home.save_revision().publish()
+        contact = ContactPage(title="Contact")
+        home.add_child(instance=contact)
+        contact.save_revision().publish()
+        self.contact = contact
+
+    def test_unknown_address_returns_404_on_the_site_layout(self):
+        response = self.client.get("/no-such-page/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(
+            response,
+            "<title>Page not found | Malaria Observer</title>",
+            status_code=404,
+        )
+        self.assertContains(response, "<h1", status_code=404)
+        self.assertContains(response, "Page not found</h1>", status_code=404)
+        # The site header is there, with its links.
+        self.assertContains(
+            response, 'href="' + self.contact.url + '"', status_code=404
+        )
+        self.assertContains(response, 'href="/search/"', status_code=404)
+
+    def test_404_is_noindex_with_no_canonical_link_or_userbar(self):
+        html = self.client.get("/no-such-page/").content.decode()
+        self.assertIn('<meta name="robots" content="noindex">', html)
+        self.assertNotIn('rel="canonical"', html)
+        self.assertNotIn("wagtailuserbar", html)
+
+
+class ServerErrorPageTests(SimpleTestCase):
+    def test_500_is_standalone_with_no_template_tags(self):
+        source = (settings.BASE_DIR / "malaria_observer/templates/500.html").read_text()
+        self.assertNotIn("{%", source)
+        self.assertNotIn("{{", source)
+
+    def test_500_title(self):
+        html = render_to_string("500.html")
+        self.assertIn("<title>Server error | Malaria Observer</title>", html)
 
 
 class FooterVersionTests(TestCase):

@@ -1,6 +1,8 @@
 {% extends "core/base_page.html" %}
 {% load core_extras %}
 
+{% block title %}Malaria Observer{% endblock %}
+
 {% block content %}
     <div class="flex flex-wrap gap-3 mt-6">
         {% dataset_index_url as datasets_url %}

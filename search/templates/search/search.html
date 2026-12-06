@@ -1,7 +1,7 @@
 {% extends "core/layout.html" %}
 {% load wagtailcore_tags %}
 
-{% block title %}Malaria Observer - Search{% endblock %}
+{% block title %}Search | Malaria Observer{% endblock %}
 
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block canonical %}{% endblock %}
@@ -11,7 +11,7 @@
     <h1 class="text-3xl font-bold mb-6 text-ink dark:text-inkdark">Search</h1>
 
     <form action="{% url 'search' %}" method="get" class="flex gap-2 mb-8">
-        <input type="text" name="query" placeholder="Search..." {% if search_query %}value="{{ search_query }}"{% endif %} class="flex-1 border border-border dark:border-border-dark rounded px-3 py-2 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
+        <input type="text" name="query" placeholder="Search..." {% if search_query %}value="{{ search_query }}"{% else %}autofocus{% endif %} class="flex-1 border border-border dark:border-border-dark rounded px-3 py-2 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
         <select name="type" class="border border-border dark:border-border-dark rounded px-2 py-1 bg-white dark:bg-surface-dark text-ink dark:text-inkdark">
             <option value="" {% if not content_type %}selected{% endif %}></option>
             <option value="articles" {% if content_type == "articles" %}selected{% endif %}>Articles</option>

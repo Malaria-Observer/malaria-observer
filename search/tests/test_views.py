@@ -111,6 +111,23 @@ def test_search_sends_robots_header_and_meta_tag(client) -> None:
 
 
 @pytest.mark.django_db
+def test_search_page_title(client) -> None:
+    for params in ({}, {"query": "Malaria"}):
+        html = client.get(reverse("search"), params).content.decode()
+
+        assert "<title>Search | Malaria Observer</title>" in html
+
+
+@pytest.mark.django_db
+def test_search_box_has_autofocus_only_without_a_query(client) -> None:
+    empty = client.get(reverse("search")).content.decode()
+    with_query = client.get(reverse("search"), {"query": "x"}).content.decode()
+
+    assert "autofocus" in empty
+    assert "autofocus" not in with_query
+
+
+@pytest.mark.django_db
 def test_search_has_no_canonical_link(client) -> None:
     response = client.get(reverse("search"), {"query": "Malaria"})
 

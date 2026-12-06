@@ -595,6 +595,19 @@ class ExplorerGeoViewTests(TestCase):
                 return sources
         self.fail("no img-src directive")
 
+    def test_page_titles_name_the_view_and_the_dataset(self):
+        for name, heading in (
+            ("explorer_table", "Datatable Explorer"),
+            ("explorer_geo", "Geographic Explorer"),
+        ):
+            with self.subTest(view=name):
+                response = self.client.get(reverse(name), {"set": "pf7"})
+                self.assertContains(
+                    response,
+                    f"<title>{heading}: Pf7 | Malaria Observer</title>",
+                    html=True,
+                )
+
     def test_map_page_allows_data_images_for_leaflets_tile_cancelling(self):
         self.assertEqual(
             self.img_src(self.url),
