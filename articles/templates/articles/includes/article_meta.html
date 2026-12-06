@@ -1,0 +1,27 @@
+{# Credits, dates and the AI note, shown between an article's title and its body. #}
+<div class="mb-6 space-y-1 text-sm text-gray-500 dark:text-gray-400">
+    {% for label, people in page.credit_lines %}
+        <p>{{ label }}
+            {% for person in people %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{% if person.url %}<a href="{{ person.url }}" rel="noopener" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">{{ person.name }}</a>{% else %}{{ person.name }}{% endif %}{% if person.affiliation %} ({{ person.affiliation }}){% endif %}{% endfor %}</p>
+    {% endfor %}
+
+    {% with published=page.display_published_date %}
+        {% if published or page.updated_date %}
+            <p>
+                {% if published %}Published {% include "articles/includes/time.html" with date=published %}{% endif %}
+                {% if published and page.updated_date %}&middot;{% endif %}
+                {% if page.updated_date %}Updated {% include "articles/includes/time.html" with date=page.updated_date %}{% endif %}
+            </p>
+        {% endif %}
+    {% endwith %}
+
+    {% if page.ai_involvement != "none" %}
+        <p class="ai-note">
+            {% if page.ai_involvement == "generated" %}This article was generated with AI{% else %}This article was written with help from AI{% endif %}{% if page.ai_tool %} ({{ page.ai_tool }}){% endif %}.
+            {% if page.ai_note %}{{ page.ai_note }}{% endif %}
+            {% if not page.has_reviewer %}
+                It hasn't yet been reviewed by an expert. If you could review it, or you spot an error, please <a href="{{ page.error_report_mailto }}" class="text-blood hover:underline decoration-1 dark:text-inkdark dark:font-bold dark:underline dark:hover:text-navy-light">get in touch</a>.
+            {% endif %}
+        </p>
+    {% endif %}
+</div>
