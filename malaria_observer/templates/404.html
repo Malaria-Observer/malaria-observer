@@ -1,11 +1,24 @@
-{% extends "base.html" %}
+{% extends "core/layout.html" %}
+{% load core_extras %}
 
-{% block title %}Page not found{% endblock %}
+{# A 404 has no `page` in its context, so nothing here may depend on it. #}
+{% block title %}Page not found | Malaria Observer{% endblock %}
 
-{% block body_class %}template-404{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block canonical %}{% endblock %}
 
-{% block content %}
-<h1>Page not found</h1>
+{% block body %}
+<div class="max-w-3xl mx-auto py-10 px-4">
+    <h1 class="text-3xl font-bold mb-6">Page not found</h1>
 
-<h2>Sorry, this page could not be found.</h2>
+    <p class="text-gray-500 dark:text-gray-400">Sorry, we couldn't find the page you were looking for.</p>
+
+    <div class="flex flex-wrap gap-3 mt-6">
+        <a href="{% home_page_url %}" class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">Home page</a>
+        <a href="{% url 'search' %}" class="inline-flex items-center gap-2 bg-blood text-white px-4 py-2 rounded hover:bg-blood-hover">
+            {% include "core/includes/icons/search.html" %}
+            Search
+        </a>
+    </div>
+</div>
 {% endblock %}

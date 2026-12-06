@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Malaria Observer - {{ page.seo_title|default:page.title }}{% endblock %}</title>
+    <title>{% block title %}{{ page.seo_title|default:page.title }} | Malaria Observer{% endblock %}</title>
     {% block robots %}{% endblock %}
     {% block canonical %}{% canonical_url as canonical %}{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}{% endblock %}
 
@@ -46,12 +46,14 @@
                 {% if articles_url %}<a href="{{ articles_url }}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Articles</a>{% endif %}
                 {% contact_page_url as contact_url %}
                 {% if contact_url %}<a href="{{ contact_url }}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Contact</a>{% endif %}
+                <a href="{% url 'search' %}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Search</a>
             </div>
         </div>
         <div x-show="open" x-cloak class="sm:hidden mt-3 flex flex-col gap-3">
             {% if datasets_url %}<a href="{{ datasets_url }}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Datasets</a>{% endif %}
             {% if articles_url %}<a href="{{ articles_url }}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Articles</a>{% endif %}
             {% if contact_url %}<a href="{{ contact_url }}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Contact</a>{% endif %}
+            <a href="{% url 'search' %}" class="text-gray-600 dark:text-gray-400 hover:text-blood dark:hover:text-navy-light">Search</a>
         </div>
     </nav>
 
