@@ -2,6 +2,10 @@
 .git
 .gitignore
 
+# Credentials file written into the workspace by google-github-actions/auth
+# in the staging deploy, before the image is built
+gha-creds-*.json
+
 # Python
 __pycache__/
 *.py[cod]
