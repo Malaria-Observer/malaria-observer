@@ -100,3 +100,9 @@ jobs:
             --service-account=production-cloud-run-sa@malaria-observer.iam.gserviceaccount.com \
             --set-env-vars="$ENV_VARS" \
             --set-secrets="DATABASE_URL=production-database-url:latest,SECRET_KEY=production-secret-key:latest,SENTRY_DSN=production-sentry-dsn:latest,ORIGIN_SECRET=production-origin-secret:latest"
+
+      # Through the public address, as visitors reach it. A failure turns the
+      # run red; roll back by hand from rollback-revision.txt (migrations have
+      # already run, so nothing is rolled back automatically).
+      - name: Smoke test production
+        run: bash scripts/smoke-test.sh https://malaria.observer "$APP_VERSION"
