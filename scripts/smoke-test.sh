@@ -6,11 +6,11 @@
 #
 #   bash scripts/smoke-test.sh https://malaria.observer v0.1.25/1a2b3c4
 #
-# The deploy workflows run it straight after `gcloud run deploy`, with the
-# APP_VERSION they deployed, so a revision that starts but can't render pages
-# (a missing static file, a settings or database error, a broken template)
-# turns the run red. It goes through the public address (Cloudflare, the
-# Worker, then Cloud Run), the same path visitors take.
+# The production deploy workflow runs it straight after `gcloud run deploy`,
+# with the APP_VERSION it deployed, so a revision that starts but can't
+# render pages (a missing static file, a settings or database error, a broken
+# template) turns the run red. It goes through the public address
+# (Cloudflare, the Worker, then Cloud Run), the same path visitors take.
 #
 # Checks, in order:
 #   - the home page: 200, the footer shows the version, a CSP header is set
@@ -21,7 +21,8 @@
 #   - search, privacy, sitemap.xml and robots.txt: 200;
 #   - a page that doesn't exist: 404 (the 404 page renders).
 #
-# A site behind Cloudflare Access (staging) needs a service token: set
+# Staging isn't checked from CI: it is behind Cloudflare Access, and CI
+# holds no Access service token. To check a site behind Access, set
 # CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET. They are sent from a
 # temporary file, so they never appear on a command line or in the output.
 #
