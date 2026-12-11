@@ -15,7 +15,9 @@ RUN npm run build
 # Stage 2 — build
 FROM python:3.13-slim-bookworm AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /uvx /usr/local/bin/
+# One uv version everywhere: keep in step with `version:` of setup-uv in
+# ci.yml and backup-staging.yml, the sandbox and the Mac.
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /usr/local/bin/
 
 WORKDIR /app
 
