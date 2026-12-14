@@ -12,8 +12,8 @@
   },
   "devDependencies": {
     "@alpinejs/csp": "3.17.6",
-    "@fontsource-variable/eb-garamond": "5.3.0",
-    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource-variable/eb-garamond": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
     "@tailwindcss/typography": "0.5.20",
     "leaflet": "1.9.4",
     "leaflet.fullscreen": "3.0.2",
