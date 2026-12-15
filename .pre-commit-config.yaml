@@ -1,13 +1,22 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.13.0
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
   - repo: local
     hooks:
+      # Ruff from the project's own environment, so the hooks always run the
+      # version locked in uv.lock (the one CI runs), with no second version to
+      # keep in step. --force-exclude applies pyproject.toml's exclude list
+      # (the migrations) to the file names pre-commit passes in.
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+
       - id: mypy
         name: mypy
         entry: uv run mypy .
