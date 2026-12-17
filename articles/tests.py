@@ -281,6 +281,48 @@ class ArticleCreditsTests(ArticleCreditTestCase):
         content = self.client.get(article.url).content.decode()
         self.assertRegex(content, r">Rae</a> \(Institute Z\)")
 
+    def test_credits_and_dates_share_one_line(self):
+        ann = PersonFactory(name="Ann")
+        ed = PersonFactory(name="Ed")
+        article = self.make_article(
+            credits=[(ann, Role.AUTHOR), (ed, Role.EDITOR)],
+            published_date=date(2026, 12, 6),
+            updated_date=date(2026, 12, 10),
+        )
+
+        response = self.client.get(article.url)
+        self.assertIn(
+            "By Ann · Edited by Ed · Published 6 December 2026 · "
+            "Updated 10 December 2026",
+            page_text(response),
+        )
+        self.assertContains(response, 'class="byline"', count=1)
+
+    def test_dates_without_credits_have_no_leading_separator(self):
+        article = self.make_article(published_date=date(2026, 12, 6))
+
+        text = self.get_text(article)
+        self.assertIn("Published 6 December 2026", text)
+        self.assertNotIn("· Published", text)
+
+    def test_credits_without_dates_have_no_trailing_separator(self):
+        draft = self.make_article(
+            title="Draft",
+            live=False,
+            publish=False,
+            credits=[(PersonFactory(name="Ed"), Role.EDITOR)],
+        )
+
+        text = page_text(draft.make_preview_request())
+        self.assertIn("Edited by Ed", text)
+        self.assertNotIn("Edited by Ed ·", text)
+
+    def test_no_credits_or_dates_shows_no_byline(self):
+        draft = self.make_article(title="Draft", live=False, publish=False)
+
+        response = draft.make_preview_request()
+        self.assertNotContains(response, 'class="byline"')
+
     def test_a_credited_person_cannot_be_deleted(self):
         person = cast(Person, PersonFactory())
         self.make_article(credits=[(person, Role.AUTHOR)])
@@ -318,7 +360,7 @@ class ArticleAIDisclosureTests(ArticleCreditTestCase):
         )
 
         text = self.get_text(article)
-        self.assertIn(f"This article was generated with AI ({TOOL}).", text)
+        self.assertIn(f"Generated with AI ({TOOL}).", text)
 
     def test_assisted_with_a_tool(self):
         article = self.make_article(
@@ -328,13 +370,13 @@ class ArticleAIDisclosureTests(ArticleCreditTestCase):
         )
 
         text = self.get_text(article)
-        self.assertIn(f"This article was written with help from AI ({TOOL}).", text)
-        self.assertNotIn("generated with AI", text)
+        self.assertIn(f"Written with help from AI ({TOOL}).", text)
+        self.assertNotIn("Generated with AI", text)
 
     def test_brackets_are_left_out_without_a_tool(self):
         for level, sentence in (
-            (AI.GENERATED, "This article was generated with AI."),
-            (AI.ASSISTED, "This article was written with help from AI."),
+            (AI.GENERATED, "Generated with AI."),
+            (AI.ASSISTED, "Written with help from AI."),
         ):
             with self.subTest(level=level):
                 article = self.make_article(
@@ -357,7 +399,7 @@ class ArticleAIDisclosureTests(ArticleCreditTestCase):
         response = self.client.get(article.url)
         text = page_text(response)
         self.assertIn(
-            f"written with help from AI ({TOOL}). "
+            f"Written with help from AI ({TOOL}). "
             "Only the <b>summary</b> was drafted; a person checked it.",
             text,
         )
@@ -371,7 +413,7 @@ class ArticleAIDisclosureTests(ArticleCreditTestCase):
         )
 
         self.assertIn(
-            "generated with AI. Checked against the source data.",
+            "Generated with AI. Checked against the source data.",
             self.get_text(article),
         )
 
@@ -391,8 +433,7 @@ class ArticleAIDisclosureTests(ArticleCreditTestCase):
 
         response = self.client.get(article.url)
         self.assertIn(
-            "It hasn't yet been reviewed by an expert. If you could review it, "
-            "or you spot an error, please get in touch.",
+            "Not yet reviewed by an expert: if you can review it, please get in touch.",
             page_text(response),
         )
         self.assertContains(
