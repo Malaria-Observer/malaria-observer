@@ -20,7 +20,7 @@
     {% endif %}
 
     {% if page.ai_involvement != "none" %}
-        <p class="ai-note border-l-2 border-blood pl-3 dark:border-navy-light">
+        <p class="ai-note border-l-2 border-blood pl-3">
             {% if page.ai_involvement == "generated" %}Generated with AI{% else %}Written with help from AI{% endif %}{% if page.ai_tool %} ({{ page.ai_tool }}){% endif %}.
             {% if page.ai_note %}{{ page.ai_note }}{% endif %}
             {% if not page.has_reviewer %}
