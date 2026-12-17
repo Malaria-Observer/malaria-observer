@@ -95,8 +95,12 @@ django_settings_module = "malaria_observer.settings.test"
 branch = true
 
 source = [
-    "malaria_observer",
+    "articles",
+    "core",
+    "datasets",
+    "explorer",
     "home",
+    "malaria_observer",
     "search",
 ]
 
@@ -109,11 +113,12 @@ omit = [
     "*/tests.py",
     "*/test_*.py",
     "*/*_tests.py",
+    "*/factories.py",
 ]
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 80
+fail_under = 95
 
 exclude_lines = [
     "pragma: no cover",
