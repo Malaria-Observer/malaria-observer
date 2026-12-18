@@ -1,0 +1,40 @@
+// Wrangler configuration for the production proxy Worker. Deploy from this folder
+// with: npx wrangler deploy --config wrangler.production.jsonc (README.md).
+// This file is the source of truth for the Worker's settings: a change made
+// in the dashboard is overwritten by the next deploy.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "malaria-observer-production-proxy",
+  "main": "production-proxy.js",
+  // As set when the Worker was created in the dashboard. Changing it changes
+  // runtime behaviour: do it on its own, staging first.
+  "compatibility_date": "2026-09-07",
+
+  // No workers.dev address and no version URLs. Without routes Wrangler
+  // turns workers.dev on, and either address would reach the Worker outside
+  // Cloudflare Access while it still adds the origin secret.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "malaria.observer/*", "zone_name": "malaria.observer" },
+    { "pattern": "www.malaria.observer/*", "zone_name": "malaria.observer" }
+  ],
+
+  // As in the dashboard: logs on, with invocation logs, kept in Cloudflare;
+  // traces off. Keep the top-level "enabled": Wrangler's comparison with the
+  // dashboard reads it as false when it is missing.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false
+    }
+  }
+
+  // ORIGIN_SECRET is a Worker secret, set with wrangler secret put
+  // (README.md). Deploys never remove secrets.
+}

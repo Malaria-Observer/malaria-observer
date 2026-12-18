@@ -1,10 +1,10 @@
 // Cloudflare Worker: malaria-observer-staging-proxy
 //
 // Proxies the custom domain to the Cloud Run service, which can't use Cloud
-// Run domain mapping in europe-west3. Deployed by pasting this file into the
-// Worker's code editor in the Cloudflare dashboard; keep the two in step.
+// Run domain mapping in europe-west3. Deployed with Wrangler from this
+// folder (wrangler.staging.jsonc; README.md), never edited in the dashboard.
 //
-// ORIGIN_SECRET is a Worker secret (Settings -> Variables and Secrets), with
+// ORIGIN_SECRET is a Worker secret (set with wrangler secret put), with
 // the same value as the staging-origin-secret secret in Google Secret Manager.
 // Django refuses any request without it, so the run.app address can't be
 // used to get round Cloudflare Access.

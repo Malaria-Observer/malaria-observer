@@ -1,0 +1,11 @@
+{
+  "name": "malaria-observer-workers",
+  "private": true,
+  "description": "Pins Wrangler for deploying the proxy Workers from the Mac. Not part of the site's build.",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "dependencies": {
+    "wrangler": "4.173.1"
+  }
+}
