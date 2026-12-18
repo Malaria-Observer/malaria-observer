@@ -46,6 +46,23 @@ updates:
       - "leehart3000"
     open-pull-requests-limit: 5
 
+  # Wrangler, pinned for deploying the proxy Workers from the Mac
+  # (infra/cloudflare/README.md); not part of the site's build.
+  - package-ecosystem: "npm"
+    directory: "/infra/cloudflare"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    labels:
+      - "dependencies"
+      - "npm"
+    reviewers:
+      - "leehart3000"
+    assignees:
+      - "leehart3000"
+    open-pull-requests-limit: 5
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

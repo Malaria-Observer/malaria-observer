@@ -38,3 +38,7 @@ malaria_observer/static/dist/
 
 # macOS
 .DS_Store
+
+# Cloudflare Workers and their own Wrangler install: deployed from the Mac,
+# not part of the image
+infra/
