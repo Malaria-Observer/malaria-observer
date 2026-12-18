@@ -115,4 +115,4 @@ jobs:
             --max-instances=2 \
             --service-account=staging-cloud-run-sa@malaria-observer.iam.gserviceaccount.com \
             --set-env-vars="$ENV_VARS" \
-            --set-secrets="DATABASE_URL=staging-database-url:latest,SECRET_KEY=staging-secret-key:latest,SENTRY_DSN=staging-sentry-dsn:latest,ORIGIN_SECRET=staging-origin-secret:latest"
+            --set-secrets="DATABASE_URL=staging-app-database-url:latest,SECRET_KEY=staging-secret-key:latest,SENTRY_DSN=staging-sentry-dsn:latest,ORIGIN_SECRET=staging-origin-secret:latest"
