@@ -21,8 +21,10 @@
   ],
 
   // As in the dashboard: logs on, with invocation logs, kept in Cloudflare;
-  // traces off.
+  // traces off. Keep the top-level "enabled": Wrangler's comparison with the
+  // dashboard reads it as false when it is missing.
   "observability": {
+    "enabled": true,
     "logs": {
       "enabled": true,
       "invocation_logs": true,

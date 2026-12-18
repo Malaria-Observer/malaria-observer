@@ -61,6 +61,21 @@ cd infra/cloudflare && (set -a; . ../../../malaria-observer_resources/secrets/.e
 cd infra/cloudflare && (set -a; . ../../../malaria-observer_resources/secrets/.env.cloudflare-staging; set +a; npx wrangler deploy --config wrangler.staging.jsonc)
 ```
 
+**First deploy of a Worker last changed in the dashboard** (both Workers, once,
+in December 2026; again after any change made in the dashboard): before
+deploying, Wrangler compares the dashboard's settings with the config, and
+reads the routes for that through an account-wide API that refuses tokens
+scoped to one Worker (403, code 10000; workers-sdk issue #16436). It only reads
+them when the config lists routes, so deploy once from a copy without them,
+which leaves the routes as they are, then deploy normally:
+
+```sh
+cd infra/cloudflare && sed '/"routes": \[/,/^  \],/d' wrangler.staging.jsonc > first-deploy.staging.jsonc && (set -a; . ../../../malaria-observer_resources/secrets/.env.cloudflare-staging; set +a; npx wrangler deploy --config first-deploy.staging.jsonc); rm -f first-deploy.staging.jsonc
+```
+
+After that the Worker counts as deployed by Wrangler, and the comparison is
+skipped.
+
 Then check staging in the browser, and that its `workers.dev` address doesn't
 answer, before deploying production the same way with
 `.env.cloudflare-production` and `wrangler.production.jsonc`. After production, run the smoke test from the
