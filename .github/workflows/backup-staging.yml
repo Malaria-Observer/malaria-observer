@@ -53,15 +53,26 @@ jobs:
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       - name: Dump staging database
-        env:
-          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: |
           TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-          echo "DUMP_FILE=staging-${TIMESTAMP}.dump" >> "$GITHUB_ENV"
+          DUMP_FILE="staging-${TIMESTAMP}.dump"
+          echo "DUMP_FILE=${DUMP_FILE}" >> "$GITHUB_ENV"
+          # A read-only role's direct address, from Secret Manager; the
+          # service account can read only this secret.
+          DUMP_URL="$(gcloud secrets versions access latest \
+            --secret=staging-backup-database-url --project="$PROJECT_ID")"
+          if [ -z "$DUMP_URL" ]; then
+            echo "::error::staging-backup-database-url is empty."
+            exit 1
+          fi
+          echo "::add-mask::${DUMP_URL}"
+          export DUMP_URL
+          # Passed to the container in its environment, not on a command line.
           docker run --rm \
+            -e DUMP_URL \
             -v /tmp:/tmp \
             postgres:17 \
-            pg_dump "$STAGING_DATABASE_URL" --format=custom -f "/tmp/staging-${TIMESTAMP}.dump"
+            sh -c 'pg_dump "$DUMP_URL" --format=custom -f "/tmp/$1"' sh "$DUMP_FILE"
 
       - name: Upload dump to GCS
         run: |
