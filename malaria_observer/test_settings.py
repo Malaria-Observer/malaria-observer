@@ -81,6 +81,24 @@ print(
 """
 
 
+# Imports the settings module named in argv[1], configures logging with its
+# LOGGING (as Django does at startup) and logs what a 404, a 500 and an app
+# message would; the JSON lines go to stdout.
+LOGGING_SCRIPT = """
+import importlib
+import logging
+import logging.config
+import sys
+
+module = importlib.import_module(sys.argv[1])
+logging.config.dictConfig(module.LOGGING)
+logging.getLogger("django.request").warning("Not Found: /.env")
+logging.getLogger("django.request").error("Internal Server Error: /broken")
+logging.getLogger("django.security.csrf").warning("Forbidden (CSRF cookie not set.): /")
+logging.getLogger("explorer").info('Imported "pf7"')
+"""
+
+
 def run_settings_script(
     module: str, extra_env: dict[str, str] | None = None, script: str = SCRIPT
 ) -> subprocess.CompletedProcess[str]:
@@ -303,3 +321,21 @@ def test_test_process_still_uses_local_storage() -> None:
     assert "GS_BUCKET_NAME" not in settings.STORAGES["default"].get("OPTIONS", {})
     assert "malaria_observer.settings.staging" not in sys.modules
     assert "malaria_observer.settings.production" not in sys.modules
+
+
+def test_deployed_settings_log_json_for_cloud_logging_without_4xx_warnings(
+    deployed: tuple[str, dict[str, Any]],
+) -> None:
+    module, _ = deployed
+    result = run_settings_script(module, script=LOGGING_SCRIPT)
+    result.check_returncode()
+    entries = [json.loads(line) for line in result.stdout.splitlines()]
+    assert [(e["severity"], e["name"], e["message"]) for e in entries] == [
+        ("ERROR", "django.request", "Internal Server Error: /broken"),
+        (
+            "WARNING",
+            "django.security.csrf",
+            "Forbidden (CSRF cookie not set.): /",
+        ),
+        ("INFO", "explorer", 'Imported "pf7"'),
+    ]

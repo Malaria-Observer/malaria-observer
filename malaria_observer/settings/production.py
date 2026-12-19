@@ -1,5 +1,5 @@
 from .base import *
-from .logging_config import LOGGING
+from .logging_config import deployed_logging
 from .sentry import init_sentry
 
 DEBUG = False
@@ -69,10 +69,7 @@ SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     init_sentry(dsn=SENTRY_DSN, environment=ENVIRONMENT)
 
-LOGGING = LOGGING.copy()
-LOGGING["root"] = LOGGING["root"].copy()
-LOGGING["root"]["handlers"] = ["json"]
-LOGGING["root"]["level"] = "INFO"
+LOGGING = deployed_logging()
 
 try:
     from .local import *
