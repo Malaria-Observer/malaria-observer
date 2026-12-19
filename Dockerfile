@@ -67,4 +67,6 @@ EXPOSE 8080
 RUN SECRET_KEY=dummy DATABASE_URL=sqlite:///dummy.db GS_BUCKET_NAME=dummy GS_PROJECT_ID=dummy DJANGO_SETTINGS_MODULE=malaria_observer.settings.base \
     python manage.py collectstatic --noinput --clear
 
-CMD ["gunicorn", "malaria_observer.wsgi:application", "--bind", "0.0.0.0:8080"]
+# --no-control-socket: gunicorn (25.1+) otherwise tries to open a control socket
+# for its gunicornc tool under $HOME, which the django user cannot write to.
+CMD ["gunicorn", "malaria_observer.wsgi:application", "--bind", "0.0.0.0:8080", "--no-control-socket"]
